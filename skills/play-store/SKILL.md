@@ -1,13 +1,13 @@
 ---
 name: play-store
-description: Google Play submission and compliance audit for personal loan apps targeting Africa and Latin America. Covers organization account verification, market-specific licensing, loan restrictions, data and permissions, reviewer access, and general Play publishing requirements.
+description: Google Play submission and compliance audit for personal loan apps targeting Africa and Latin America. Covers organization account verification, market-specific licensing, loan restrictions, permissions, mandatory three-way privacy verification (collection, in-app disclosure, and privacy policy), reviewer access, and general Play publishing requirements.
 ---
 
 # Google Play Compliance & Launch Checklist
 
 Default scope: **personal loan apps distributed in Africa and Latin America**. Apply global Play rules and assess country-specific rules for each actual target country. Expand geographic scope only when the user explicitly requests it. An app's package-wide Data Safety declaration still covers all applicable versions distributed on Play.
 
-**Policy baseline**: October 29, 2026 announcement. Determine enforcement dates per applicable rule from the official Policy Deadlines; the announcement date is not the enforcement date.
+**Policy baseline**: October 29, 2026 policy announcement and November 18, 2026 adaptive quality announcement. Determine each rule’s enforcement date from the official Policy Deadlines or the applicable official release guidance.
 
 ### Loan-first decision order
 
@@ -20,166 +20,79 @@ Default scope: **personal loan apps distributed in Africa and Latin America**. A
 
 ## Execution Contract (MUST read before starting)
 
-This skill has **14 reference files**. A full audit MUST load all 14.
+Read the **14 policy and audit references** and the [unified report template](references/report-template.md) for every full audit.
 "Progressive disclosure" does NOT mean "skip files you think you know" — it means load each file before you make a claim against it, then cite the specific section.
 
 ### The Six Rules
 
-1. **All 14 references MUST be loaded.** If a reference does not apply to the target app (e.g., App has no store listing assets yet), the auditor MUST explicitly mark it "Not Applicable" with a one-line reason in the Coverage Report. Silent skipping is forbidden.
+1. **All 14 references MUST be loaded.** If a reference does not apply to the target app, the auditor MUST explicitly mark it "Not Applicable" with a one-line reason in the working reference coverage table. Silent skipping is forbidden.
 
-2. **Parallel execution is the default.** Spawn 5 Task subagents in a single message so they run concurrently. See "Parallel Execution Pattern" below for the exact grouping. The main agent merges findings and produces the final report.
+2. **Collect evidence once per submission.** Use the evidence ownership in [Audit Execution](#audit-execution). The lead auditor merges evidence before making final decisions. Use parallel workers only when authorized and available. The same workflow works in one context.
 
-3. **Every finding MUST cite its reference.** Output format is not optional — see "Output Format" below. A finding without both `Reference:` and `Policy Source:` is invalid and must be rejected.
+3. **Cite the applicable rule and evidence.** Every finding requires applicable official policy text and the evidence for its application. Apply the [finding format](#finding-format) to each.
 
-4. **The Reference Coverage Report is mandatory.** Before the audit report is complete, emit a Coverage table with 14 rows. No Coverage table → the report is incomplete.
+4. **Validate audit coverage before delivery.** Complete the [working reference coverage table](#working-reference-coverage-table) for all 14 references and record each independent decision in the report’s section 6. Verify both before delivery.
 
-5. **Read the policy, not just the announcement.** Load the relevant local reference and verify the current official requirement, including linked enforcement dates, tables, FAQs or exceptions that affect the decision. Record scope, effective date, required action, evidence and enforcement consequence. An item labeled a reminder can still carry an account or publishing requirement. If the source does not specify an exact date or action, do not invent one; identify what still needs confirmation in Console.
+5. **Read the policy, not just the announcement.** Load the relevant local reference and verify the current official requirement, including linked enforcement dates, tables, FAQs or exceptions that affect the decision. Record scope, effective date, required action, evidence and enforcement consequence. An item labeled a reminder can still carry an account or publishing requirement. Record the date and the official clause, heading, table row or FAQ checked with the source in §7. When official text required for a decision is unavailable, use `NEEDS_CONFIRMATION` and record the attempted source and missing clause. Continue checks with independently verified policy evidence. When the official source omits an exact date or action, record the remaining Console evidence needed.
 
-6. **Judge outcome against policy. Never prescribe implementation as policy.** Every finding must answer two structural questions, with both answers visible in the Output Format:
+6. **Judge outcome against policy.** For each finding, use the applicable rule and verified facts.
 
-   - **Declaration gate**: Does Google provide a declaration channel for this policy (Permissions Declaration, Data Safety, Financial Declaration)? If yes and the developer's declaration status is unknown to the auditor, severity is **NEEDS_CONFIRMATION** — never BLOCKER/WARNING. If no channel applies (e.g., a confirmed loan-banned permission or proven review manipulation), judge against the policy and verified evidence.
+   - **Declaration evidence**: Use `NEEDS_CONFIRMATION` for the specific conclusion that depends on unavailable declaration, approval or approved scope. Decide independently verifiable duties on their own evidence. For example, unknown `READ_SMS` approval scope is `NEEDS_CONFIRMATION`, while a confirmed violation of the applicable in-app prominent disclosure duty is a separate `BLOCKER`. For financial SMS, apply `permissions.md` §3.1.1 and `spyware-policy.md` §11.4. Financial SMS can qualify for an exception. Verify the app's approved scope for the actual use, including credit assessment or underwriting where relevant. Report verified prohibited sharing of personal or non-financial SMS separately under Spyware.
 
-   - **Outcome vs. implementation**: The `Required by policy:` field must contain verbatim or near-verbatim policy text — if you cannot quote it, you do not have a policy requirement. Any engineering preference (sender allow-lists, keyword filters, server-side checks, SP-key guards, specific APIs like SMS Retriever) goes in `Suggested implementation:` and must be explicitly marked "non-policy, auditor's suggestion only." Code existence alone is not a violation — the auditor judges what is actually exfiltrated, transmitted, or done, not what the code might do under some interpretation.
+   - **Outcome and remediation**: Use the `Policy` line for the applicable official requirement. Use `How to Fix` for implementation suggestions such as sender allow-lists, keyword filters and specific APIs. A code pattern is a lead. Verify the reachable behavior and the applicable obligation before making a finding.
 
-   **Why**: Past audits failed by packaging engineering preferences (e.g., "you must add a sender whitelist" or "OTP must use SMS Retriever API") as policy demands, and by judging code patterns (e.g., `READ_SMS + uploadInfo`) as violations without checking declaration status or actual transmission outcome. The Output Format below makes both gates structurally mandatory — a finding that fails either gate is invalid and must be rejected by the main agent.
+### Three-way privacy verification (mandatory within the release audit)
 
----
+1. **Trace what the submitted build actually collects.** Start from request bodies and all model fields, then trace uploads, identifier and permission reads, local collection, first launch, and SDK initialization and configuration. Read the build configuration, effective manifest when available, and the actual dialog implementation and localized resources. Follow values through wrappers, serializers, maps, and transformations back to their collection paths. Record the actual serialized request key, SDK field name or local identifier alongside the human-readable field meaning. Include SDK collection that bypasses app API requests. Treat scanner hits, permissions and SDK presence as leads until verified. When comparable ordinary-user and review-account flows appear to differ, trace both. A keyword list is a starting point, never a field inventory.
+2. **Build one shared field inventory.** Use the submitted build, actual field meaning and applicable disclosure scope to identify a field. Preserve every materially different collection path and its code or verified SDK evidence, trigger, purpose, recipients, and downstream lending or debt-collection use when applicable. Distinct SMS and Call Log fields each get an entry. An App and SDK reading the same device model contribute two paths to one field entry. Keep uncertain paths pending, with the evidence needed to verify them. Use this inventory for Google Play Data Safety, permission, consent and data-handling review.
+   For App or SDK identifiers and fingerprint signals, verify scope, persistence, reset behavior, purpose and downstream linkage using [Device identifier review](references/data-privacy.md#542-device-identifier-review) before assigning the disclosure risk category.
+3. **Check the actually displayed dialog first.** Verify the applicable app flow, text, locales and display timing, including remote or conditional content when in use. For each confirmed field, record the exact relevant text or the verified gap with the entry point, locale and resource or observed screen. Assess paths independently if they use different disclosures. Record actual differences and unresolved sides on the field row. Apply the official duties in step 5.
+4. **Read the production privacy policy first.** After code and dialog review, resolve the production policy sources from the submission materials, production app links or configuration, and the Play Console URL when available. Read the linked pages or supplied production document directly. If the app and Console use different production URLs, check both. If production text is unavailable, read the test or Debug policy and use it for a provisional field-by-field comparison and the §7 content checks. Record the attempted production URL and result, the source environment actually reviewed and its version or access date. Keep production verification pending for a test fallback. When neither environment yields text, mark the policy side pending and continue the audit. Report confirmed findings and the release verdict using the available evidence.
+5. **Compare both ways and group by disclosure scope.** Keep one row per actual value. Check the Privacy Policy and Prominent Disclosure & Consent duties independently under `data-privacy.md` §7.2.1. Check what the policy and app disclosure actually communicate and how it compares with data handled in each flow. Group differences by collection and remediation. A confirmed violation is a `BLOCKER`. When an applicable obligation or material handling fact is unresolved, use `NEEDS_CONFIRMATION` with the missing evidence. A field name missing from one text or a sensitive data category alone does not determine severity. Check consent timing, permissions, prohibited handling and Data Safety separately. For field-table references, follow the template’s disclosure scope and evidence identifier format.
 
-## Parallel Execution Pattern
+## Audit Execution
 
-Launch **5 Task subagents in parallel** (a single assistant message with 5 tool calls). Each subagent owns a group of reference files and returns findings in the Output Format.
+Agree on the product, build, target markets and available evidence. Collect the following evidence in one pass and reuse it across checks. The lead auditor owns the field inventory and reads the reference for any task they take on directly. When delegating, give each worker its references and evidence scope, request evidence and unnumbered findings, and combine the results before completing disclosure comparisons.
 
-| Subagent | Reference Files to Load | Audit Focus |
-|----------|------------------------|-------------|
-| **A — Build & Code Basics** | `build-and-signing.md`, `permissions.md`, `code-audit.md` | `build.gradle`, `AndroidManifest.xml`, release config, grep patterns |
-| **B — Money & Privacy** | `financial-declaration.md`, `data-privacy.md`, `loan-harassment.md` | Play Console financial declaration, SDK list, Data Safety alignment, lending data use, harassment patterns |
-| **C — Spyware, Consent & Deception** | `spyware-policy.md`, `consent-flow.md`, `deceptive-behavior.md` | Startup sequence, SDK init order, consent dialog, disclosure-vs-reality, hidden functionality |
-| **D — Abuse, Content & IP** | `device-abuse.md`, `restricted-content.md`, `intellectual-property.md` | Accessibility service, FLAG_SECURE, app strings, logos/icons, brand misuse |
-| **E — Listing & Deployment** | `store-listing.md`, `deployment.md` | Listing, testing tracks, developer verification, trader declaration, Play Vitals, bundle quality and sign-in restoration |
+| Scope | Reference files | Evidence to share |
+|-------|-----------------|-------------------|
+| A — Build and permissions | `build-and-signing.md`, `permissions.md`, `code-audit.md` | Effective artifact, permissions, SDK dependencies and source locations |
+| B — Collection and financial requirements | `financial-declaration.md`, `data-privacy.md`, `loan-harassment.md` | Field paths, SDK data and recipients, Data Safety, eligibility, loan terms and market evidence |
+| C — Disclosure and behavior | `spyware-policy.md`, `consent-flow.md`, `deceptive-behavior.md` | Actual dialog, user consent and startup order, evidence of the data actually sent, reviewer flow |
+| D — Device abuse, IP and restricted content | `device-abuse.md`, `intellectual-property.md`, `restricted-content.md` | Observed behavior and user-facing content |
+| E — Listing and deployment | `store-listing.md`, `deployment.md` | Submitted store assets, organization and trader status, reviewer access and technical quality |
 
-**Subagent prompt template** (use this when dispatching each subagent):
+When available, run `scripts/audit.sh` with the submitted variant's manifest and runtime dependency evidence, and share its output across scopes. Trace source hits to actual behavior. For runtime UI observations, use the documented test flow and the `android-maestro-e2e` skill when available. Use only Debug on a device or emulator, preserve existing app data, and use test data and authorized sandbox flows for any step that would send data or initiate business. Record the exact build, each device assertion and observed result, and the scenarios that failed, stopped or could not run. Keep artifact, device, Console, backend and policy evidence gaps visible.
 
-```
-You are subagent {A|B|C|D|E} of a parallel Google Play compliance audit.
+## Assemble the release report
 
-Your reference files: {list}
-Your audit scope: {focus}
-Target app path: {absolute path}
+Use the report language requested by the user. If none is specified, use the language of the audit request. Follow the [report language and validation rules](references/report-template.md#report-language-and-validation).
 
-Instructions:
-1. Read EACH of your reference files in full before auditing.
-2. For each finding, produce the full Output Format block including
-   ALL ELEVEN mandatory fields:
-     status, Category, Finding, Evidence, Reference, Policy Source,
-     Declaration Channel, Declaration Status,
-     Required by policy, Suggested implementation, Deadline.
-3. Apply Rule 6 (Six Rules):
-   - If the policy has a declaration channel and you cannot confirm
-     the developer's declaration status, status = NEEDS_CONFIRMATION
-     (never BLOCKER/WARNING).
-   - Apply the loan-first decision order; keep upcoming-only findings out of current severity totals.
-   - `Required by policy:` must be a verbatim or near-verbatim quote
-     from the policy URL. If you cannot quote it, do not write the
-     finding — you do not have a policy requirement.
-   - Any implementation mechanism (sender allow-lists, specific APIs,
-     SP-key names, server-side filtering, etc.) goes ONLY in
-     `Suggested implementation:` prefixed "non-policy, auditor's
-     suggestion only" — never in Required by policy or Finding.
-4. If a reference does not apply to the target app, return:
-   "Not Applicable: <one-line reason>" for that file.
-5. Return ALL findings as a single markdown list when done.
-```
+1. Reconcile the shared field inventory, verified dialog and the policy source actually read. Record fields whose disclosure matches within the checked evidence scope, including provisional matches against the test policy. Use `NEEDS_CONFIRMATION` for missing evidence required for a decision. If a field already has a confirmed disclosure gap, keep its pending side within that same finding. Record an independent unresolved release requirement once as `NEEDS_CONFIRMATION`. Other applicable checks proceed while confirmation is outstanding.
+2. Consolidate findings by actual affected field or behavior, requirement and remediation. A repeated finding from several checks or with several code locations gets one record with all its evidence. Distinct requirements with independent issues, such as unknown SMS approval and confirmed prohibited personal SMS sharing, remain distinct. Cite shared evidence without restating the findings. Retain all policy references for a single issue that satisfies several citations.
+3. Apply the [finding format](#finding-format) and [unified report template](references/report-template.md). Put the verdict first, then number deduplicated findings in severity order. Include one five-column field comparison table in §3 for covered, missing and pending fields. Each distinct collected value gets its own row and two disclosure decisions. Merge only equivalent keys or paths for the same value. Use `✅` on covered sides and plain-text finding numbers for confirmed gaps or missing evidence. Keep §2 findings concise using the template’s grouped lines. Use field references in §3 to locate affected rows. Include evidence in the report itself. Put deduplicated public source links in §7 and use plain-text names, field keys, chapter numbers and code locators elsewhere so the document can be imported into Feishu. Do not use local path links, raw URLs in the body, attachment dependencies, or HTML anchors. Use the template’s evidence, policy, remediation and outcome lines for confirmed issues. In §5, summarize the device scope and count verified Debug assertions, and record each passed check with its actual scope and evidence. Use the findings and verified passes for the release checklist.
+4. Write one `play-store-audit-report.md` in the current working directory or the user's requested location. Reopen the saved report. Check that its headings and findings are numbered consecutively, each logical issue appears once, every collected field is represented, and the summary totals and checklist agree with the findings. Trace each conclusion and fix back to its cited field, evidence type and location. Run the template’s strict validation command against the report with English schema labels and correct all errors. Reopen any localized deliverable and compare it with the validated report before delivery. Verify the actual official text and evidence during review.
 
-**Main agent responsibilities after subagents return**:
-1. Merge all 5 subagent outputs.
-2. Deduplicate overlapping findings (same file:line + same policy).
-3. **Validate every finding against Rule 6 hard constraints**:
-   - Missing `Reference:` or `Policy Source:` → drop.
-   - `Declaration Channel ≠ None` AND `Declaration Status = Unknown` AND `status ≠ NEEDS_CONFIRMATION` → downgrade to NEEDS_CONFIRMATION.
-   - `Required by policy:` contains prescriptive implementation language not in policy text → move to `Suggested implementation:` before emitting.
-   - `Required by policy:` cannot be traced to a quote at the cited URL → downgrade to INFO or drop.
-4. Sort by severity: BLOCKER > WARNING > INFO. **NEEDS_CONFIRMATION findings are listed in a separate section** after INFO, never tallied with the others.
-5. Produce the Reference Coverage Report.
-6. Emit the final report in this order:
-   Summary → Findings (BLOCKER → WARNING → INFO) → Pending Confirmation (NEEDS_CONFIRMATION) → Upcoming Policy Readiness → Coverage Report → Launch Day Checklist.
-   In the Coverage Report, always include the deployment evidence table below.
-7. **Write the final report to a markdown file** in the current working directory: `play-store-audit-report.md`. The file must contain the complete audit report in markdown format.
+## Finding format
 
----
+Follow the required labels and evidence types in the [report template](references/report-template.md). Each confirmed issue has an owner, exact edit location, concrete action and evidence-based remediation outcome. Use the template status for any missing outcome evidence. Each pending finding identifies the owner, the missing evidence and how it will decide the result. Use source evidence for reachable code behavior and verify production transmission or Console state with evidence from those environments. Cite disclosure quotes and exact locations. Redact personal records, credentials and private message bodies.
 
-## Pre-Submission Audit Process
+- **Official policy finding:** Give the official source name and the applicable rule on the policy line. Put the observed mismatch on the evidence line. Include the declaration channel, confirmed status or deadline only where it affects the verdict. Use the change line for any implementation suggestion. For privacy findings, explain which disclosure obligation was breached or still needs evidence, and use §3 for field-level details.
 
-Output each finding as a full block with all eleven fields. **All fields are mandatory** — none may be omitted:
-
-```
-[GP-XXXXX] status: BLOCKER | WARNING | INFO | NEEDS_CONFIRMATION
-  Category: <section number, e.g. "3.1.4" or "IP.2">
-  Finding: <factual observation — what the code/manifest/listing actually does>
-  Evidence: <file:line — describe ACTUAL behavior (e.g. "uploads full SMS body via POST /api/sync"), not just code existence (e.g. "calls uploadInfo()")>
-  Reference: <reference file>#<section anchor>
-  Policy Source: <official Google Play policy URL>
-  Declaration Channel: <Permissions Declaration | Data Safety | Financial Declaration | Trader Status | Console Exemption Request | None>
-  Declaration Status: <Confirmed | Pending | Unknown | Not Applicable>
-  Required by policy: <verbatim or near-verbatim policy text + URL — if you cannot quote it, the requirement is not from policy>
-  Suggested implementation: <engineering option(s), explicitly prefixed "non-policy, auditor's suggestion only" — or "None">
-  Deadline: <policy enforcement date if applicable, else "Active">
-```
-
-**Hard constraints (main agent MUST enforce before emitting the report)**:
-
-1. **Missing reference** — A finding without both `Reference:` and `Policy Source:` is invalid. Drop it.
-2. **Declaration gate consistency** — If `Declaration Channel ≠ None` AND `Declaration Status = Unknown`, then `status:` MUST be `NEEDS_CONFIRMATION`. Findings that violate this are invalid; downgrade or drop.
-3. **Policy-quote consistency** — If `Required by policy:` does not contain a quote from a policy URL (or paraphrases beyond recognition), the policy basis is fabricated. Drop or downgrade to `INFO`.
-4. **Prescription leakage** — If `Required by policy:` contains specific implementation mechanisms (sender allow-lists, particular APIs, SP-key names, server-side filter requirements) that do not appear in the policy text, move that content to `Suggested implementation:` before emitting.
-
-**Example A — absolute prohibition, no declaration channel**:
-
-```
-[GP-00101] status: BLOCKER
-  Category: 3.1.4 — Financial Services loan permission ban
-  Finding: The submitted personal-loan artifact declares android.permission.READ_CONTACTS.
-  Evidence:
-    - Store listing and loan application flow confirm personal lending.
-    - Submitted artifact's manifest contains the effective uses-permission entry.
-  Reference: permissions.md#314-personal-loan-apps--additional-restrictions
-  Policy Source: https://support.google.com/googleplay/android-developer/answer/9876821
-  Declaration Channel: None
-  Declaration Status: Not Applicable
-  Required by policy: Covered apps may not use the listed permissions, including READ_CONTACTS.
-  Suggested implementation: non-policy, auditor's suggestion only: locate the manifest contributor and remove the declaration from the submitted variant.
-  Deadline: Active
-```
-
-**Example B — declaration-gated policy, status unknown**:
-
-```
-[GP-00102] status: NEEDS_CONFIRMATION
-  Category: 11.4 — Spyware Cat.4 (Personal SMS exfiltration)
-  Finding: App reads SMS via Telephony.Sms.CONTENT_URI and transmits filtered rows to a backend; auditor cannot determine from static review whether the actually-transmitted set excludes non-financial or personal SMS.
-  Evidence: app/src/main/java/.../SmsHelper.kt:42-88 — query + LIKE filter + POST /api/sms/sync (body field included)
-  Reference: spyware-policy.md#114-category-4-personal-smscall-log-exfiltration-critical-for-loan-apps
-  Policy Source: https://support.google.com/googleplay/android-developer/answer/14745000
-  Declaration Channel: Permissions Declaration
-  Declaration Status: Unknown
-  Required by policy: "Personal loans or budgeting apps exfiltrating or sharing non-financial or personal SMS history of a user." (Spyware policy — URL above). All SMS use cases also require Permissions Declaration approval per SMS/Call Log policy.
-  Suggested implementation: None — auditor judges only the outcome (whether non-financial/personal SMS leaves the device). The developer chooses the mechanism.
-  Deadline: Active
-  Resolution requires: (a) Permissions Declaration status (Confirmed/Pending/Rejected), and (b) evidence that the actually-transmitted SMS set contains no non-financial or personal records.
-```
-
-Severity definitions:
-- **BLOCKER**: App will be rejected or removed. Auditor has direct evidence of policy violation. Must fix before submission.
-- **WARNING**: May trigger review delay or future enforcement. Fix recommended.
-- **INFO**: Best practice improvement. No immediate enforcement risk.
-- **NEEDS_CONFIRMATION**: Code triggers a declaration-gated policy, but the declaration status or actual outcome cannot be determined from static review. The auditor MUST NOT escalate to BLOCKER/WARNING without (a) declaration evidence from the developer/Play Console, and (b) evidence that the actual runtime outcome meets the policy. Reported in a **separate section** of the final report, never mixed into BLOCKER/WARNING tallies.
+| Status | Meaning |
+|--------|---------|
+| `BLOCKER` | Confirmed violation of an applicable effective official requirement. |
+| `WARNING` | Verified non-blocking issue supported by applicable official guidance. |
+| `INFO` | Verified informational finding. |
+| `NEEDS_CONFIRMATION` | Evidence required to decide an applicable check, listed outside confirmed issue totals. |
 
 ---
 
 ## Reference File Index (all 14 must be loaded for a full audit)
 
-Each reference file contains the full policy details, code audit commands, and checklists for its topic. Per the Execution Contract, an auditor MUST load all 14 files during a full audit and MUST explicitly mark any file as "Not Applicable" in the Coverage Report if they skip it.
+Read all 14 audit references to assess scope. Mark a reference as "Not Applicable" in the working reference coverage table with a verified reason when its requirements do not apply.
 
-| # | Reference File | Subagent Group | Sections | Scope |
+| # | Reference File | Evidence Scope | Sections | Scope |
 |---|---------------|----------------|----------|-------|
 | 1 | [references/build-and-signing.md](references/build-and-signing.md) | A | 1-2 | Effective target API, submitted AAB, billing, 16 KB compatibility, R8, signing, log guards |
 | 2 | [references/permissions.md](references/permissions.md) | A | 3 | Manifest permissions, SMS/Call Log, QUERY_ALL_PACKAGES, photo/video, location (incl. location button), FGS types, alarms, Contacts Permissions (Contact Picker) |
@@ -198,64 +111,49 @@ Each reference file contains the full policy details, code audit commands, and c
 
 ---
 
-## Reference Coverage Report (mandatory output)
+## Working reference coverage table
 
-Emit this table once, at the end of the audit report, immediately before the Launch Day Checklist. Fill in every row.
+Fill this table in a temporary Markdown file for the `--coverage` check. Deliver the single audit report with the detailed section 6 checklist. Include all 14 references in the listed order. Cite actual findings (`2.N`) and passed checks (`5.N`), separated by commas.
 
 ```markdown
-## Reference Coverage Report
-
-| # | Reference | Loaded | Findings | Notes |
-|---|-----------|--------|----------|-------|
-| 1 | build-and-signing.md | ✅ | <N> | — |
-| 2 | permissions.md | ✅ | <N> | — |
-| 3 | financial-declaration.md | ✅ | <N> | — |
-| 4 | data-privacy.md | ✅ | <N> | — |
-| 5 | store-listing.md | ✅ / ⏭ Not Applicable | <N> | <reason if N/A> |
-| 6 | deceptive-behavior.md | ✅ | <N> | — |
-| 7 | spyware-policy.md | ✅ | <N> | — |
-| 8 | device-abuse.md | ✅ | <N> | — |
-| 9 | consent-flow.md | ✅ | <N> | — |
-| 10 | loan-harassment.md | ✅ | <N> | — |
-| 11 | deployment.md | ✅ | <N> | — |
-| 12 | code-audit.md | ✅ | — | Used as grep pattern source |
-| 13 | intellectual-property.md | ✅ | <N> | — |
-| 14 | restricted-content.md | ✅ | <N> | — |
-
-Coverage: <M>/14 loaded, <K> marked Not Applicable
-Total findings: <T> (<B> BLOCKER, <W> WARNING, <I> INFO)
-Pending confirmation: <N> NEEDS_CONFIRMATION (not part of the verdict; require developer evidence to resolve)
+| No. | Reference | Coverage Status | References | Notes |
+| --- | --- | --- | --- | --- |
+| 1 | build-and-signing.md | <Coverage Status> | <References> | <Explanation> |
+| 2 | permissions.md | <Coverage Status> | <References> | <Explanation> |
+| 3 | financial-declaration.md | <Coverage Status> | <References> | <Explanation> |
+| 4 | data-privacy.md | <Coverage Status> | <References> | <Explanation> |
+| 5 | store-listing.md | <Coverage Status> | <References> | <Explanation> |
+| 6 | deceptive-behavior.md | <Coverage Status> | <References> | <Explanation> |
+| 7 | spyware-policy.md | <Coverage Status> | <References> | <Explanation> |
+| 8 | device-abuse.md | <Coverage Status> | <References> | <Explanation> |
+| 9 | consent-flow.md | <Coverage Status> | <References> | <Explanation> |
+| 10 | loan-harassment.md | <Coverage Status> | <References> | <Explanation> |
+| 11 | deployment.md | <Coverage Status> | <References> | <Explanation> |
+| 12 | code-audit.md | <Coverage Status> | <References> | <Explanation> |
+| 13 | intellectual-property.md | <Coverage Status> | <References> | <Explanation> |
+| 14 | restricted-content.md | <Coverage Status> | <References> | <Explanation> |
 ```
 
-**Loaded column values**:
-- `✅` — Reference was read and findings (or a clean result) were produced.
-- `⏭ Not Applicable` — Reference was read, but scope does not apply. Must include reason in Notes.
-- `❌ Skipped` — Any row with this value means the audit is incomplete and the report must be treated as a draft, not a decision.
+- `Reviewed` references applicable passed checks or findings. Use the linked record for the complete result.
+- `Not Applicable` uses `—` for the reference and explains the verified scope in the notes.
+- `Incomplete` explains the gap and references a `NEEDS_CONFIRMATION` finding. Keep any confirmed blocker in the release verdict.
 
-**Mandatory deployment evidence**: Add these rows under reference 11 even if none is a current finding. Record the applicable deadline, evidence, status and next action. Use `Not Applicable` only with a verified scope reason. An inaccessible Console or unavailable Vitals history is `NEEDS_CONFIRMATION`.
-
-| Check | Evidence to record |
-|-------|--------------------|
-| Organization account | App's owning Play Console account type, organization verification status and linkage to the licence holder where applicable |
-| Reviewer access | App access instructions and replay of restricted flows with supplied test credentials where applicable |
-| Trader status | Account declaration, any required per-app confirmation, trader self-certification and terms link, outstanding notices and due dates |
-| Memory | Play Vitals period, cohort, P90, RAM tier, app state and any threshold warning |
-| DEX optimization | App bundle version, DEX size and all three optimization percentages |
-| Zero-tap sign-in restoration | Device migration test evidence, qualifying existing integration or applicable Console exemption status |
-
+Use [report section 6](references/report-template.md) for individual decisions. For market-dependent checks, state the outcome and evidence for each target country. Record applicable enforcement dates and the missing evidence for each pending decision. Check reviewer instructions and gated paths where test access is provided. Check foldable runtime and Console screenshots where applicable.
 ---
 
-## 19. Launch Day Checklist (Final)
+## 19. Launch Day Checklist (Audit Reference)
+
+Use this checklist to verify coverage. Render the final checklist using the report template and derive its status cells from the findings and evidence. Use the named checks in the report template and link shared findings by ID.
 
 ```markdown
 ## Pre-Submit
-- [ ] Mobile new app/update targets API 36+; assess the separate API 35+ discoverability threshold for existing apps (§1.1)
+- [ ] Confirm the mobile submission's effective `targetSdkVersion >= 36`. API 35 or lower is a `BLOCKER` (§1.1).
 - [ ] AAB format (not APK)
 - [ ] For submissions using Play Billing, verify the resolved library version against the applicable deadline (§1.3)
 - [ ] Check the submitted bundle for 16 KB compatibility, including packaged SDK native libraries, and record readiness for the February 1, 2027 update block (§1.5)
-- [ ] R8/ProGuard enabled, resources shrunk
+- [ ] Where the DEX optimization rule applies, verify all three Play Console metrics against §17.4.2
 - [ ] Submitted version code is unused, above the version it replaces and at most 2,100,000,000 (§1.4)
-- [ ] ProGuard mapping saved
+- [ ] If code is obfuscated, check the mapping file for crash deobfuscation
 - [ ] SMS/Call Log permissions: either removed, or Permissions Declaration Form submitted with exception approval
 - [ ] Personal loan apps: no prohibited permissions (contacts, photos, phone numbers, fine location)
 - [ ] For covered loan apps, verify the eight banned permissions against the submitted variant. A picker, location-button flag, or Console declaration does not waive these bans.
@@ -266,8 +164,10 @@ Pending confirmation: <N> NEEDS_CONFIRMATION (not part of the verdict; require d
 ## Play Console
 - [ ] App is owned by a verified Organization developer account (§§15.1–15.2)
 - [ ] App signing configured (Play App Signing)
-- [ ] Trader status submitted at account level; for traders, verify app-level confirmation, self-certification and terms links (§15.4)
-- [ ] Store listing complete (icon, screenshots, descriptions)
+- [ ] Verify the account-level trader declaration against its deadline in §15.4. For traders, also verify app-level confirmation, self-certification and terms links.
+- [ ] Verify the submitted store listing's icon, required phone screenshots and descriptions (store-listing.md §§8.1–8.3)
+- [ ] Check the title, icon and developer name for store performance or ranking claims (store-listing.md §8.4)
+- [ ] Verify dedicated foldable screenshots for applicable new app submissions, updates and store listing edits from April 2027 (store-listing.md §8.1.1)
 - [ ] Financial Features Declaration completed for applicable tracks, even when there are no financial features (§4.1)
 - [ ] Content rating questionnaire completed
 - [ ] Data Safety covers applicable versions of this package distributed on Play and their actual SDK data flows (§5.2)
@@ -286,18 +186,18 @@ Pending confirmation: <N> NEEDS_CONFIRMATION (not part of the verdict; require d
 - [ ] EWA apps: verify earned-wage scope, repayment conditions, all fees and a representative total-cost example (§4.5.1)
 
 ## Spyware & Privacy (Section 11)
-- [ ] Prominent disclosure shown BEFORE any data collection or SDK init
-- [ ] User can DECLINE data collection and still use basic functionality
-- [ ] No SDK transmits data before user consent
+- [ ] Prominent disclosure and affirmative consent precede the covered data access or collection, including collection by SDKs
+- [ ] Declining or dismissing the prompt leaves consent withheld and prevents processing that requires it
+- [ ] Trace SDK data handling against the same disclosure and consent obligations as app code
 - [ ] No non-financial or personal SMS history exfiltrated or shared (loan/budgeting apps)
-- [ ] All collected data types disclosed in consent + privacy policy + Data Safety
+- [ ] Complete the mandatory three-way disclosure verification and derive its checklist status from the issue and field coverage records.
 - [ ] No data collection unrelated to app functionality
-- [ ] No background data uploads without user-visible notification
+- [ ] For background data handling, apply User Data, Spyware and any feature-specific disclosure or notification requirement to the observed behavior
 
 ## Deceptive Behavior (Section 10)
 - [ ] No system UI mimicry
 - [ ] No hidden functionality or remote code execution
-- [ ] Disclosure-vs-reality gap audit passed (all collected data is disclosed)
+- [ ] Use the three-way evidence for any independent Deceptive Behavior determination under §10.
 - [ ] No behavior changes based on undisclosed server flags
 - [ ] Reviewer and production-user loan flows compared for equivalent eligible accounts, locales and product conditions (§10.5).
 
@@ -332,6 +232,7 @@ Pending confirmation: <N> NEEDS_CONFIRMATION (not part of the verdict; require d
 - [ ] Internal testing track verified
 - [ ] Check the testing track actually used for this release
 - [ ] For restricted flows, replay Play Console App access instructions with reusable test credentials (§16.3)
+- [ ] Verify foldable Tier 3 with device or emulator evidence for applicable new app submissions and updates from April 2027 (deployment.md §17.5)
 - [ ] Pre-launch report reviewed (no critical issues)
 - [ ] Tested on Pixel devices
 - [ ] No crashes or ANRs above threshold
@@ -340,7 +241,6 @@ Pending confirmation: <N> NEEDS_CONFIRMATION (not part of the verdict; require d
 
 ## Submit
 - [ ] Release notes written (what's new)
-- [ ] Staged rollout configured (start at 10-20%)
 - [ ] Monitoring dashboards ready
 - [ ] Review response team alerted
 ```
@@ -349,12 +249,12 @@ Pending confirmation: <N> NEEDS_CONFIRMATION (not part of the verdict; require d
 
 ## 20. Common Rejection Reasons & Fixes
 
-**How to use this table**: It is a quick reference for the most common compliance paths — NOT a finding template. When drafting an actual finding, use the Output Format above and per Rule 6 separate the `Fix` content below into:
+**How to use this table**: It is a quick reference for the most common compliance paths — NOT a finding template. When drafting an actual finding, use the finding format above and per Rule 6 separate the `Fix` content below into:
 
 - `Required by policy:` — only the outcome-level requirement grounded in the cited text (e.g., the Personal Loans ban on `READ_CONTACTS`).
 - `Suggested implementation:` — any specific mechanism listed below (e.g., "switch to Photo Picker", "use Geofence API", "delete the manifest entry") — prefixed "non-policy, auditor's suggestion only".
 
-The `Fix` column may bundle both for brevity; the Output Format must keep them apart.
+The `Fix` column may bundle both for brevity; the finding format keeps these fields distinct.
 
 | Rejection | Root Cause | Fix | Priority |
 |-----------|-----------|-----|----------|
@@ -367,20 +267,20 @@ The `Fix` column may bundle both for brevity; the Output Format must keep them a
 | SMS/Call Log eligibility | Permission found, but use case or Play Console approval is not verified | Trace actual use and obtain the applicable eligibility and declaration evidence | NEEDS_CONFIRMATION |
 | Over-permissioning | Unnecessary permissions | Remove unused permissions from manifest | BLOCKER |
 | Account deletion unmet | Confirmed missing required in-app or web request path, or verified failure to delete covered data | Enable requests and delete associated data subject to disclosed legitimate retention | BLOCKER |
-| Minimum functionality | App is essentially a WebView wrapper | Add native functionality beyond WebView | BLOCKER |
-| Spyware - no consent | Data collected before user consent shown | Move SDK init after consent dialog | BLOCKER |
+| Minimum functionality | The submitted app has only limited functionality or content under the policy | Provide a functioning, meaningful in-app experience | BLOCKER when confirmed |
+| Spyware - no consent | Covered data access or collection occurs before required user consent | Gate the affected access or collection on affirmative consent | BLOCKER |
 | Spyware - SMS exfiltration | Non-financial or personal SMS history exfiltrated or shared | Stop transmitting non-financial/personal SMS (HOW is the developer's choice — see spyware-policy.md §11.4 two-gate model) | BLOCKER |
-| Spyware - covert transmission | SDKs transmit data before consent dialog | Delay SDK initialization until after consent | BLOCKER |
-| Consent decline ineffective | Decline/Cancel does same as Accept | Make decline genuinely prevent data collection | BLOCKER |
-| Disclosure gap | Collected data not in consent dialog | Update consent dialog to list all data types | BLOCKER |
+| Spyware - covert transmission | SDK transmits covered data before required user consent | Gate the affected transmission on affirmative consent | BLOCKER |
+| Consent decline ineffective | Declining or dismissing grants consent or starts processing that requires consent | Preserve the denied state and prevent the covered processing | BLOCKER |
+| Required disclosure gap | Evidence confirms a disclosure required by the applicable Google Play policy is missing or incomplete | Correct the affected disclosure | BLOCKER |
 | Loan harassment | Contact data used for debt collection | Stop using contact data for collection/harassment (policy outcome); removing READ_CONTACTS is one common implementation | BLOCKER |
 | Short-term personal loan | Actual offer requires full repayment in 60 days or less from issuance without a verified exception | Remove the ineligible offer | BLOCKER |
 | Hidden loan fees | Required fees omitted from the actual user-facing disclosures | Disclose all required fees | BLOCKER |
-| Hidden functionality | DexClassLoader or remote code execution | Remove dynamic code loading | BLOCKER |
+| Executable code downloads | Evidence confirms the app or an SDK downloads executable code from outside Google Play | Remove the prohibited download | BLOCKER |
+| Possible dynamic code loading | A loader call is found and the code or its source remains unverified | Trace the loader inputs and apply Device and Network Abuse | NEEDS_CONFIRMATION |
 | General contacts/location minimum scope | Target API 37+ broad contacts or one-time/infrequent precise location; check the precise-location declaration separately for effective `ACCESS_FINE_LOCATION` | Verify picker or location button suitability, actual use and declaration where required; apply the loan ban separately | Apply the January 27, 2027 date and declaration/evidence gates |
 | Geofencing via foreground service | Service actually implements the geofence; January 27, 2027 rule applies | Remove the geofencing FGS use; assess permissions separately | Assess confirmed service behavior |
-| Missing FGS type | Foreground service without type | Add foregroundServiceType in manifest | WARNING |
-| Photo permission without declaration | READ_MEDIA_IMAGES without form | Submit declaration or switch to Photo Picker | WARNING |
+| Missing FGS type | An actual foreground service in the submitted variant lacks its required valid type on target API 34+ | Declare the valid type and verify the associated Play Console declaration | BLOCKER when confirmed |
 | Trademark / copyright infringement | Unauthorized bank, lender, or regulator logo in icon, screenshots, or store listing | Replace with owned or licensed assets; remove brand references | BLOCKER |
 | Counterfeit / impersonation | App mimics an established bank or lender | Rebrand so the app does not cause source confusion | BLOCKER |
 | Harassing language in strings | Threatening / shaming copy in collection notifications | Rewrite to neutral, factual language | BLOCKER |
@@ -395,14 +295,15 @@ The `Fix` column may bundle both for brevity; the Output Format must keep them a
 | May 28, 2025 | Line of credit apps must comply with Personal Loan policy | BLOCKER |
 | January 1, 2026 | Age Signals API data use restriction (announced Nov 19, 2025) | Policy enforcement |
 | January 28, 2026 | Accessibility API: autonomous action prohibition enforced | Policy enforcement |
-| March 4, 2026 | Updated Developer Program Policies effective | Full enforcement |
-| August 31, 2026 | Mobile submissions target API 36+; existing mobile app discoverability requires API 35+; applicable Play Billing submissions use version 8+ | Submission or availability restrictions, depending on the rule |
+| August 31, 2026 | Mobile submissions target API 36+ and applicable Play Billing submissions use version 8+ | Submission requirements |
 | November 1, 2026 | General 2026 target API and Play Billing extensions ended | No longer rely on the extensions |
 | January 27, 2027 | Contacts and Location minimum scope, geofencing FGS removal, `READ_CALL_LOG` phone account verification removal, ongoing eligibility-based subscription disclosures | Policy enforcement |
-| February 1, 2027 | Trader status declaration for all active developer accounts | Possible update blocks or global app removal |
+| At account creation | New Play developer accounts must declare trader status immediately (§15.4) | Required at onboarding |
+| February 1, 2027 | Trader status declaration deadline for existing Play developer accounts | Possible update blocks or global app removal |
 | February 1, 2027 | 16 KB memory page compatibility for applicable app updates | Incompatible updates cannot be released |
 | February 2027 | Memory and DEX quality requirements for in-scope apps and games | May affect visibility and publishing capabilities |
 | April 14, 2027 | AppFunctions API policy | Policy enforcement |
+| April 2027 | Foldable Tier 3 for standard apps and dedicated foldable screenshots for applicable submissions and listing edits | Tier 3 can block publication or updates and affect visibility. Screenshots are required for applicable submissions. |
 | April 2027 | Zero-tap sign-in restoration for in-scope mobile/tablet apps with sign-in | May affect visibility and publishing capabilities; verify any exemption |
 | August 25, 2027 | Local network (target API 37+) and manage contacts (target API 38+) | Policy enforcement |
 
@@ -413,9 +314,10 @@ The `Fix` column may bundle both for brevity; the Output Format must keep them a
 - [Policy Announcement: October 29, 2026](https://support.google.com/googleplay/android-developer/answer/18100766)
 - [Trader Status Declaration](https://support.google.com/googleplay/android-developer/answer/17594752)
 - [Play Console Technical Quality Requirements](https://support.google.com/googleplay/android-developer/answer/17492799)
+- [Google Play Adaptive Quality Standards (November 18, 2026)](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards)
 - [Upcoming Sensitive Permissions and APIs](https://support.google.com/googleplay/android-developer/answer/16909972)
 - [Policy Announcement: July 15, 2026](https://support.google.com/googleplay/android-developer/answer/17134731?hl=en)
-- [Google Play Developer Program Policy](https://support.google.com/googleplay/android-developer/answer/16810878?hl=en)
+- [Google Play Developer Policy Center](https://play.google/developer-content-policy/)
 - [Policy Deadlines](https://support.google.com/googleplay/android-developer/table/12921780?hl=en)
 - [Policy Announcements](https://support.google.com/googleplay/android-developer/announcements/13412212?hl=en)
 - [Financial Features Declaration](https://support.google.com/googleplay/android-developer/answer/13849271?hl=en) (may redirect — see Financial Services Policy for current guidance)
@@ -446,7 +348,7 @@ The `Fix` column may bundle both for brevity; the Output Format must keep them a
 - [Personal Loans Policy](https://support.google.com/googleplay/android-developer/answer/9876821?hl=en#personal-loans)
 - [Stalkerware Policy](https://support.google.com/googleplay/android-developer/answer/10065570?hl=en)
 - [Intellectual Property Policy](https://support.google.com/googleplay/android-developer/answer/9888072?hl=en)
-- [Google Play Developer Program Policy — Restricted Content](https://support.google.com/googleplay/android-developer/answer/16810878?hl=en)
+- [Google Play Restricted Content](https://support.google.com/googleplay/android-developer/topic/9877466?hl=en)
 
 ---
 

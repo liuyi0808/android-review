@@ -17,12 +17,12 @@
 
 ### 11.1 Category 1: Data Collection Without Adequate Notice
 
-**Definition**: Collecting personal or sensitive data without a clear, prominent disclosure that meets ALL of these requirements:
+**Applicability**: Apply the [User Data](https://support.google.com/googleplay/android-developer/answer/10144311) prominent disclosure requirement when personal or sensitive data handling may fall outside the user’s reasonable expectations. Check any applicable feature-specific disclosure requirements separately.
 
 1. Disclosure must be **inside the app** (not just in privacy policy or Play Store listing)
-2. Disclosure must appear **before** data collection begins
-3. Must describe **what data** is collected and **how** it is used
-4. Must require **affirmative user action** (tap "I agree", not just "Continue")
+2. Display it in normal app use immediately before the covered consent or runtime permission request. Obtain consent before accessing or collecting covered data.
+3. Describe the covered data and how the app uses and/or shares it.
+4. Require a clear, affirmative user action to grant consent.
 5. Must NOT be buried in Terms of Service or privacy policy alone
 
 **Code audit — Consent flow validation**:
@@ -44,26 +44,18 @@ grep -rn "one_text_warrant\|consent_text\|disclosure_text\|privacy_notice" --inc
 ```
 
 **Critical validation points**:
-- **Decline must work**: If "Cancel" and "OK" execute the same code path → **BLOCKER**
-- **Decline must have consequences**: User who declines MUST NOT have their data collected silently
-- **Explicit consent UI**: Official guidance requires at least two options — one to allow (e.g., "Agree") and one to decline. Using clear language such as "Agree" is recommended ([source](https://support.google.com/googleplay/android-developer/answer/11150561))
+- **Decline must work**: Verify whether interaction, refusal or dismissal changes consent state and starts the covered processing. Cite the actual behavior when recording a violation.
+- **Explicit consent UI**: Provide affirmative and negative options as described in [Google’s disclosure guidance](https://support.google.com/googleplay/android-developer/answer/11150561). Evaluate whether the action clearly conveys consent.
 - **Granular consent**: *(audit guidance)* Consider allowing users to consent to some data types and decline others
 
-- [ ] Prominent disclosure shown BEFORE any data collection starts
-- [ ] Disclosure clearly lists ALL data types collected (SMS, apps, location, device info, etc.)
-- [ ] Disclosure explains PURPOSE for each data type
-- [ ] User must take AFFIRMATIVE action (not pre-checked, not "Continue")
-- [ ] "Decline" button genuinely prevents data collection
-- [ ] User can still use basic app functionality after declining (graceful degradation)
+- [ ] Required disclosure and affirmative consent precede the covered access or collection.
+- [ ] Disclosure identifies the covered data types and explains their use and/or sharing.
+- [ ] A denial or dismissal leaves consent withheld and prevents consent-gated processing.
 - [ ] Disclosure is NOT buried in ToS/privacy policy — it's a standalone prominent dialog
 
 ### 11.2 Category 2: Covert Data Transmission
 
-**Definition**: Transmitting personal or sensitive data off-device without the user's knowledge, including:
-- Sending data before showing consent
-- Sending data types not mentioned in consent
-- Sending data to undisclosed third parties
-- Sending data when app is in background without notification
+**Applicability**: Trace off-device transmission for policy-compliant functionality, user expectations and consent where required. Background transmission can fall outside user expectations. Check notification requirements under the specific API or feature policy when applicable.
 
 **Code audit — Data transmission timing**:
 ```bash
@@ -71,8 +63,8 @@ grep -rn "one_text_warrant\|consent_text\|disclosure_text\|privacy_notice" --inc
 grep -rn "class.*Application" --include="*.kt" -l
 # Then read each Application class for SDK init calls
 
-# Check if analytics/attribution SDKs start before consent:
-grep -rn "AppsFlyerLib.*init\|AppsFlyerLib.*start" --include="*.kt"
+# Locate analytics/attribution SDK calls to trace their timing:
+python3 skills/play-store/scripts/audit_evidence.py source "$PROJECT_ROOT" | awk -F '\t' '$1 == "appsflyer_init" || $1 == "appsflyer_start"'
 grep -rn "FirebaseApp.initializeApp\|Firebase.initialize" --include="*.kt"
 grep -rn "FacebookSdk.sdkInitialize\|FacebookSdk.fullyInitialize" --include="*.kt"
 grep -rn "Adjust.onCreate\|Adjust.initSdk" --include="*.kt"
@@ -94,12 +86,9 @@ For each upload endpoint found, trace backwards to answer:
 3. **Is the user aware** this is happening at this moment?
 4. **To where** is data sent? (first-party server? third-party?)
 
-- [ ] NO SDK data transmission before user consent
-- [ ] NO background data uploads without user-visible notification
-- [ ] NO data sent to undisclosed third-party servers
-- [ ] ALL upload endpoints traced and documented
-- [ ] User sees loading indicator or progress during data upload (transparency)
-- [ ] Data upload only occurs during user-initiated actions, not silently
+- [ ] Trace first-party and SDK transfers and verify the applicable disclosure, consent and purpose requirements.
+- [ ] Match sharing with the privacy policy and applicable in-app disclosure.
+- [ ] Verify any applicable background disclosure, permission or service notification independently.
 
 ### 11.3 Category 3: Data Collection Unrelated to App Functionality
 
@@ -175,23 +164,13 @@ Even if your app has a valid SMS exception (Section 3.1), all SMS and Call Log u
 
 #### Severity Determination — Two Independent Gates
 
-The policy creates **two independent compliance gates**. Final severity = the worst of the two.
+Record each gate separately when it produces a finding. Use the more severe result for the overall SMS verdict and retain any open approval question in the report.
 
 Judge both the approved scope and the actual outcome. Sender allow-lists, keyword filters, and other filtering mechanisms do not establish either approval or which messages were actually shared.
 
 **Gate 1 — Permissions Declaration (right to use READ_SMS)**
 
-Source: [SMS and Call Log Permission Policy](https://support.google.com/googleplay/android-developer/answer/10208820). Approved exception use cases include:
-- (viii) SMS-based financial transactions and related activity including OTP and fraud detection
-- (ix) Track, budget, manage SMS-based financial transactions and related account verification
-
-| Approval and use evidence | Severity |
-|---------------------------|----------|
-| Actual core use and downstream handling match an eligible, approved use case | passes Gate 1 |
-| Confirmed restricted access outside the permitted and approved use, or confirmed lack of required approval | BLOCKER |
-| Approval status, approved scope, or actual use is unknown | NEEDS_CONFIRMATION |
-
-Approval for SMS-based transaction verification or money management does not cover using the same data for underwriting or collections. Assess an alleged alternate permitted purpose against the official use-case table and the app's actual evidence rather than assuming any use of financial SMS passes.
+Apply the permission decision table in [permissions.md §3.1.1](permissions.md#311-temporary-exception-use-cases-non-default-handlers). The [official exception table](https://support.google.com/googleplay/android-developer/answer/10208820) includes SMS-based financial transactions and SMS-based money management. For loan underwriting or other downstream use, verify the scope Google Play approved for the actual app and use case. An unknown approval or scope remains `NEEDS_CONFIRMATION`.
 
 **Gate 2 — Spyware Cat.4 (actually-exfiltrated content)**
 
@@ -205,7 +184,7 @@ Source: [Understanding Google Play's Spyware policy](https://support.google.com/
 | Only financial SMS — developer has provided evidence | passes Gate 2 |
 | Cannot be determined from static code review | NEEDS_CONFIRMATION |
 
-**Final verdict** = the more severe of Gate 1 and Gate 2. Approval at Gate 1 does **not** exempt Gate 2. A code path that uploads all SMS to a server is a Gate 2 BLOCKER even if Permissions Declaration is approved.
+**Example**: If Console approval cannot be verified but evidence confirms the personal loan app transmits non-financial or personal SMS, report Gate 1 as `NEEDS_CONFIRMATION` and Gate 2 as `BLOCKER`. Gate 2 has no declaration channel for the prohibited conduct. The overall SMS verdict is `BLOCKER` whether approval is unknown or confirmed. If only a potential upload path has been identified and the transmitted content is unverified, Gate 2 is `NEEDS_CONFIRMATION`.
 
 **To leave NEEDS_CONFIRMATION at Gate 2**, the developer must provide evidence that the actually-exfiltrated set contains no non-financial or personal SMS. The auditor does not specify what evidence is sufficient — that depends on the developer's implementation. The auditor only judges whether the evidence proves the outcome.
 
@@ -283,10 +262,9 @@ The auditor MUST NOT use these as severity inputs. They are options the develope
 
 ### 11.5 Spyware Policy Checklist
 
-- [ ] Prominent disclosure shown before ALL data collection (Category 1)
-- [ ] User can decline and still use basic functionality (Category 1)
-- [ ] No data transmitted before consent (Category 2)
-- [ ] No background data uploads without notification (Category 2)
+- [ ] Required prominent disclosure and consent precede the covered access or collection (Category 1).
+- [ ] Refusal or dismissal preserves the denied state (Category 1).
+- [ ] App and SDK transfers satisfy the applicable purpose, disclosure, consent and background-use requirements (Category 2).
 - [ ] All collected data is necessary for stated functionality (Category 3)
 - [ ] No personal SMS content exfiltration (Category 4)
 - [ ] Data collection stops when user revokes permissions

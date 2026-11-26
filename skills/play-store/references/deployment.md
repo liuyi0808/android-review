@@ -6,6 +6,7 @@
 - [16. Testing Tracks](#16-testing-tracks)
 - [17. Post-Launch Monitoring](#17-post-launch-monitoring)
   - [17.4 Technical Quality Requirements](#174-technical-quality-requirements)
+  - [17.5 Foldable Adaptive Quality (April 2027)](#175-foldable-adaptive-quality-april-2027)
 
 ---
 
@@ -27,12 +28,18 @@ For a personal loan app, obtain evidence of the owning Play Console account's Or
 - [ ] Organization identity verified (name, address, DUNS number)
 - [ ] Developer entity and licence holder linkage verified where applicable (§4.4)
 - [ ] Monitor Play Console for additional verification requirements as they are announced
+- [ ] If there has been a developer account ownership change or the app has moved to another developer account, verify the applicable transfer in Play Console:
+  - **If the developer account changed owners**, verify that the transfer completed through Google's official process. For a self-service transfer, check the current owner's request, the seven-day security hold and the incoming owner's required verification. For a transfer within the same organization, verify the incoming owner's admin access to the required payments profiles. If the organization changed, recheck its account type, identity and licence-holder linkage. If the current owner lost access, check the outcome of the Google Play support case. See Google's [Account Transfers policy](https://support.google.com/googleplay/android-developer/answer/10788890) and [ownership transfer process](https://support.google.com/googleplay/android-developer/answer/16909862).
+  - **If the app moved to a different developer account**, verify the app transfer request, the receiving owner's approval and the resulting transfer status. Both accounts must be registered and active. Verify the receiving account's Organization status and identity and recheck the applicable licence-holder linkage under §4.4 of `financial-declaration.md`. See Google's [app transfer process](https://support.google.com/googleplay/android-developer/answer/6230247).
+  - If evidence for an applicable transfer is missing or inconclusive, record `NEEDS_CONFIRMATION`. Apply the existing account and licensing verdicts to confirmed issues.
 
 ### 15.3 App Registration Requirement (July 2026)
 
 **Policy** ([source](https://support.google.com/googleplay/android-developer/answer/17134731)): All Play apps must be registered in Play Console to meet Android developer verification requirements. This ensures Google can verify app ownership and enforce policies consistently across the ecosystem.
 
 > "Non-compliance risks global removal from Google Play."
+
+**Global Play registration deadline**: [September 30, 2026](https://support.google.com/googleplay/android-developer/table/12921780).
 
 **Status**: 99% of apps were auto-registered in July 2026. Check your Play Console Home page to verify registration status.
 
@@ -44,13 +51,18 @@ For a personal loan app, obtain evidence of the owning Play Console account's Or
 
 ### 15.4 Trader Status Declaration
 
-**Scope and deadline** ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/17594752)): All active Google Play developer accounts must declare trader or non-trader status by **February 1, 2027**, regardless of distribution markets. The rollout beginning in November 2026 is not the deadline. Developers not distributing in the EEA or UK can declare as non-traders under Google's guidance; they still have to declare. Developer identity verification, D-U-N-S verification and the Financial Features Declaration are separate checks and do not satisfy this requirement.
+**Scope and deadlines** ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/17594752)). Google requires active developer accounts to declare trader or non-trader status regardless of distribution markets, including Organization accounts used by personal loan apps.
+
+- **New accounts** must submit the declaration immediately upon account creation.
+- **Existing accounts** must submit the declaration by **February 1, 2027**.
+
+Google's guidance allows developers who distribute outside both the EEA and UK to declare as non-traders. The account must still submit the declaration. Verify developer identity, D-U-N-S information and the Financial Features Declaration separately.
 
 **Console evidence to request** (redact unnecessary personal information):
 
-1. Account level: **Manage account > Account details > About you**. Check the owner account's submitted status and any outstanding confirmation request, including its response deadline.
+1. At **Manage account > Account details > About you**, check the owner account's submitted status. Record which account deadline applies and any outstanding confirmation request and response deadline.
 2. For trader accounts: **Monitor and improve > Policy and programs > App content**. Confirm each app's status, verify the trader self-certification and the terms-of-service link for each app. Where applicable, check the requested public contact information. Record status and evidence for the audited app, never infer legal classification from a free listing or Organization account type alone.
-3. Missing Console evidence is `NEEDS_CONFIRMATION`. Known incomplete work before February 1 belongs in Upcoming Policy Readiness with an owner and completion date. After the deadline, proven missing required declaration is a `BLOCKER` for release readiness. Independently report any account-specific enforcement notice and response deadline, even before the general deadline.
+3. Missing Console evidence is `NEEDS_CONFIRMATION`. For existing accounts, record confirmed incomplete declarations ahead of the February 1 deadline in Upcoming Policy Readiness with an owner and completion date. For new accounts, a confirmed missing declaration after account creation is a `BLOCKER` for release readiness. Apply the same verdict to an existing account once its deadline has passed. Record any account-specific enforcement notice and response deadline separately.
 
 **Enforcement**: Missing the deadline may block updates or lead to global removal of apps. A false declaration may result in account suspension or termination; failure to respond to a status confirmation request may also lead to removal. Do not state that an app has been removed without Console evidence.
 
@@ -95,8 +107,9 @@ Replay the submitted instructions against the intended build. Verify access to r
 
 | Metric | Threshold | Action if Exceeded |
 |--------|-----------|-------------------|
-| ANR rate | 0.47% | App may be deprioritized in search |
-| Crash rate | 1.09% | App may be deprioritized in search |
+| User-perceived ANR rate | 0.47% overall, 8% per phone model | Play may reduce store visibility |
+| User-perceived crash rate | 1.09% overall, 8% per phone model | Play may reduce store visibility |
+| Excessive partial wake locks | More than 5% of app sessions across all devices over 28 days | Play may reduce store visibility |
 | Permission denial rate | High = bad UX signal | Review permission strategy |
 | Uninstall rate | Spike after update | Investigate regression |
 
@@ -147,3 +160,10 @@ Use the [Play Console technical quality requirements and FAQs](https://support.g
 - Financial apps are **not automatically exempt**. If a specific regulatory or compliance mandate affects sign-in, record the mandate and impacted authentication step; verify a Play Console exemption request was submitted before enforcement and record its decision. A pending request is not an approved exemption. Otherwise verify actual sign-in restoration with test accounts on a supported device/restore flow. Restoration does not replace authorization or step-up checks for regulated or sensitive actions.
 
 **Report verdicts**: Before enforcement, record verified gaps in Upcoming Policy Readiness. For active requirements, report confirmed out-of-threshold Vitals as `WARNING` with the documented visibility/publishing risk; flag a verified current publishing block as `BLOCKER`. For DEX and sign-in, confirmed failure to meet an active applicable release requirement is `BLOCKER` for release readiness; do not represent that as a Console block or takedown unless confirmed. Missing telemetry, submitted-bundle metrics, authentication evidence or exemption status is `NEEDS_CONFIRMATION`, not a pass.
+
+### 17.5 Foldable Adaptive Quality (April 2027)
+
+Google announced a mandatory [foldable Tier 3 baseline for standard apps](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards) starting **April 2027**, including personal loan apps in this skill’s scope. Affected new app submissions and updates must meet it to publish, and visibility may be reduced. Google says existing versions remain available for download when they receive no update. See `store-listing.md` §8.1.1 for the separate screenshot requirement, which also applies to store listing edits.
+
+- Verify the applicable [Tier 3 requirements](https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-3) on 1:1 and 4:3 foldable devices or emulators. Check that screens fill the available window without letterboxing or compatibility mode, key state survives rotation, folding, unfolding and resizing, and app flows function in multi-window. Cover applicable camera preview and resource changes in flows such as KYC. Record the build, device or emulator, tested flows and results. Use Debug for local device tests and record evidence linking those results to the intended submission.
+- Google has published the enforcement month. Verify current official guidance and Play Console notices for the planned submission. Before enforcement, record confirmed gaps in Upcoming Policy Readiness. If enforcement timing for a planned April submission remains unclear, record `NEEDS_CONFIRMATION`. After enforcement, mark a confirmed Tier 3 failure for an applicable submission as a release-readiness `BLOCKER`. Mark unavailable runtime or listing evidence as `NEEDS_CONFIRMATION`.

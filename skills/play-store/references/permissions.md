@@ -2,14 +2,15 @@
 
 ## Table of Contents
 - [3.1 SMS & Call Log Permissions](#31-sms--call-log-permissions-heavily-restricted)
-  - [3.1.1 Temporary Exception Use Cases](#311-temporary-exception-use-cases-non-default-handlers)
-  - [3.1.2 Spyware Policy Constraints](#312-spyware-policy-constraints-critical-for-financial-apps)
-  - [3.1.3 Personal Loan Apps — Additional Restrictions](#313-personal-loan-apps--additional-restrictions)
-  - [3.1.4 Invalid Use Cases](#314-invalid-use-cases-will-be-rejected)
-  - [3.1.5 Financial App SMS History Restrictions](#315-financial-app-sms-history-restrictions)
-  - [3.1.6 Recommended Alternatives](#316-recommended-alternatives)
-  - [3.1.7 Declaration Process](#317-declaration-process)
-  - [3.1.8 Checklist](#318-checklist)
+  - [3.1.1 Temporary Exception Use Cases (Non-Default Handlers)](#311-temporary-exception-use-cases-non-default-handlers)
+  - [3.1.2 SMS & Call Log Policy Compliance](#312-sms--call-log-policy-compliance)
+  - [3.1.3 Key Considerations — Do's & Don'ts](#313-key-considerations--dos--donts)
+  - [3.1.4 Personal Loan Apps — Additional Restrictions](#314-personal-loan-apps--additional-restrictions)
+  - [3.1.5 Financial App SMS Restrictions (Spyware Policy)](#315-financial-app-sms-restrictions-spyware-policy)
+  - [3.1.6 Invalid Use Cases (Will Be Rejected)](#316-invalid-use-cases-will-be-rejected)
+  - [3.1.7 Recommended Alternatives](#317-recommended-alternatives)
+  - [3.1.8 Declaration Process](#318-declaration-process)
+  - [3.1.9 Checklist](#319-checklist)
 - [3.2 QUERY_ALL_PACKAGES](#32-query_all_packages-installed-apps-visibility)
 - [3.3 Photo & Video Permissions](#33-photo--video-permissions-announced-oct-2023-full-compliance-may-2025)
 - [3.4 Location Permissions](#34-location-permissions)
@@ -26,6 +27,8 @@
 ---
 
 This section covers permissions that trigger **mandatory Play Console declarations** and may cause **immediate rejection** if misused.
+
+Use the shared field inventory to verify what the requested permission actually reads and where the resulting data goes. Under the [Permissions and APIs that Access Sensitive Information policy](https://support.google.com/googleplay/android-developer/answer/16558241), verify current advertised functionality, contextual requests, actual consented uses, and treatment of denied requests. Check the prohibition on selling or sharing sensitive data to facilitate sale.
 
 ### 3.1 SMS & Call Log Permissions (Heavily Restricted)
 
@@ -51,7 +54,16 @@ Google Play may provide a temporary exception to apps that aren't Default SMS, P
 
 **October 29 clarifications** ([current policy](https://support.google.com/googleplay/android-developer/answer/10208820)): The `READ_CALL_LOG` exception for government-mandated telecommunications quality-of-service reporting is for qualifying government or authorized mobile network operator apps. It is not an exception for loan credit checks, KYC or collection. For a backup/restore claim, require evidence that the app restores the data to the original default handler; a cloud upload or in-app export alone is insufficient.
 
-**Evidence for loan apps**: Separate account OTP, financial transaction verification, SMS-based money management, underwriting, and collections. Trace the provider or receiver to the actual fields, decisions, destinations and user flow, then compare with the approved Play Console use case. A keyword filter, a disclosure, or a field named `financialSms` does not establish an eligible use. Missing evidence is `NEEDS_CONFIRMATION`; an independently proven prohibited use does not become acceptable through disclosure or declaration.
+**Financial SMS decision for loan apps**: `READ_SMS` can be eligible under the financial SMS exceptions listed above, subject to Google Play review and approval. Compare the submitted build’s fields, user flow, purpose, destinations and downstream use with the approved declaration or a documented decision from Google Play. Record the actual use even if it is credit assessment or underwriting. Treat the listed examples as examples and verify whether the case falls within the permission policy and the scope Google actually approved.
+
+| Permission evidence | Decision |
+| --- | --- |
+| Verified applicable approval covers the app’s actual use | Pass this permission check |
+| Eligibility, required approval or its scope is unverified | `NEEDS_CONFIRMATION`. The presence of `READ_SMS`, a source upload path and disclosed credit assessment or underwriting still require this evidence. |
+| Required declaration or approval is confirmed missing, Google rejected the use, or the verified approval scope excludes the actual use | `BLOCKER`. Cite the Console or Google Play review record and the affected build/use. |
+| An applicable official rule expressly prohibits a verified use | `BLOCKER`. Quote the prohibition and document how the verified use meets it. |
+
+Apply the actual SMS-content check in `spyware-policy.md` §11.4 and the User Data disclosure checks in `data-privacy.md` §7.2.1 independently. A keyword filter is a lead for the content check. The privacy policy can establish the stated purpose.
 
 **Requirements for exception approval**:
 1. SMS/Call Log access must enable **core app functionality** (without which the app is broken or unusable)
@@ -93,7 +105,7 @@ Apply the [Financial Services General Requirements](https://support.google.com/g
 - `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO`
 - `QUERY_ALL_PACKAGES`
 
-**SMS and Call Log**: Neither group is on the eight-permission list. Apply the separate SMS/Call Log permission policy and Spyware policy (Sections 3.1.1–3.1.2). An approval for transaction verification or money management does not authorize underwriting or collections. Sharing or exfiltrating non-financial or personal SMS history is a separate policy issue.
+**SMS and Call Log**: Neither group is on the eight-permission list. Apply the separate SMS/Call Log permission policy and Spyware policy (Sections 3.1.1–3.1.2). Check whether the documented approval covers the actual downstream use, including credit assessment or collections where applicable. Apply the prohibition on sharing or exfiltrating non-financial or personal SMS history under §3.1.2.
 
 #### 3.1.5 Financial App SMS Restrictions (Spyware Policy)
 
@@ -198,7 +210,7 @@ grep -rn "Telephony.Sms\|SmsMessage\|pdus" --include="*.kt"
 
 **Policy**: Broad app visibility via `QUERY_ALL_PACKAGES` is restricted to specific use cases requiring interoperability with all apps.
 
-**For loan/financial apps**: Google **explicitly states** that use for personal loans, credit assessment, or facilitating access to personal loans is **NOT eligible** for the financial-transactions exception.
+**For loan/financial apps**: The [broad package visibility policy](https://support.google.com/googleplay/android-developer/answer/10158779) excludes personal loans, credit assessment, and facilitating access to personal loans from its `QUERY_ALL_PACKAGES` financial-transactions exception. Assess SMS permissions using the separate exception table in §3.1.1.
 
 **Code audit**:
 ```
@@ -311,11 +323,11 @@ grep -n "<service" AndroidManifest.xml | grep -v "foregroundServiceType"
 
 ### 3.8 Full-Screen Intent Permission (January 2025)
 
-**Policy**: Starting January 22, 2025, for apps targeting API 34+, `USE_FULL_SCREEN_INTENT` is only auto-granted for calling/alarm apps.
+**Policy** ([Full-Screen Intent](https://support.google.com/googleplay/android-developer/answer/16558241#full_screen_intent), [declaration guidance](https://support.google.com/googleplay/android-developer/answer/13392821)): Starting January 22, 2025, for apps targeting API 34+, `USE_FULL_SCREEN_INTENT` is only auto-granted for apps whose core functionality is calling or setting alarms.
 
-**For loan apps**: Not applicable. Loan apps must NOT declare `USE_FULL_SCREEN_INTENT`. Use high-priority notifications for repayment reminders instead.
+For other apps and uses, verify the applicable Play declaration, purpose, clear explanation, and explicit user-granted special access before use. Check whether actual notifications interfere with the device, other apps or overall usability. Treat the presence of the permission as a review lead, including when an SDK adds it.
 
-- [ ] No `USE_FULL_SCREEN_INTENT` in loan apps
+- [ ] Verify applicable declaration and access for `USE_FULL_SCREEN_INTENT`
 
 ### 3.9 Contacts Permissions
 

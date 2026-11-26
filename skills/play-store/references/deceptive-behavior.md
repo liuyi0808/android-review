@@ -23,16 +23,9 @@ Google Play's Deceptive Behavior policy is a **leading cause of app rejection** 
 
 #### 10.1.1 Minimum Functionality (WebView Wrapper Risk)
 
-Google's [Spam and Minimum Functionality policy](https://support.google.com/googleplay/android-developer/answer/14983486) states: "We do not allow apps that only have limited functionality and content" and prohibits "apps that are static without app-specific functionalities." While the policy does not explicitly mention "WebView wrappers," financial/loan apps that are essentially WebView wrappers around a mobile website would likely fall under "limited functionality" and risk rejection.
+Apply the [Minimum Functionality policy](https://support.google.com/googleplay/android-developer/answer/14983486) to the submitted experience. Exercise representative eligible loan and account flows and verify meaningful functionality, working content and stable behavior. A WebView may be part of that experience. Separately check the [Webviews and Affiliate Spam policy](https://support.google.com/googleplay/android-developer/answer/9899034) if the app primarily displays a website or drives affiliate traffic. Verify the website owner's permission and the app's primary purpose. Record the proven policy condition before assigning a `BLOCKER`.
 
-Common financial app patterns that trigger rejection:
-- Loan application form is entirely a WebView loading a website
-- App provides no native features beyond the WebView (no biometric auth, no push notifications, no offline capability)
-- App can be fully replaced by a browser bookmark
-
-- [ ] App provides meaningful native functionality beyond WebView
-- [ ] Core financial features (KYC, loan application) have native UI components
-- [ ] App is not a simple wrapper around a mobile website
+Check the [Misrepresentation policy](https://support.google.com/googleplay/android-developer/answer/9888689) when account, listing or product evidence suggests impersonation, concealed or misrepresented ownership or primary purpose, or coordinated misleading activity, including misrepresented country of origin when targeting users abroad. Reuse the organization, lender and store-listing evidence already gathered for the submission.
 
 ### 10.2 System UI Mimicry
 
@@ -61,8 +54,9 @@ This is the intersection of Deceptive Behavior and Spyware policies. An app is d
 # Check if data collection starts before consent dialog:
 grep -rn "onCreate\|initializeModules\|init(" --include="*.kt" app/src/main/ | grep -i "application\|app\.kt"
 
-# Check for SDK initialization before consent:
-grep -rn "AppsFlyerLib\|FirebaseApp\|Facebook\|Adjust\|MixPanel" --include="*.kt" app/src/main/ | grep -i "init\|start\|configure"
+# Locate SDK initialization and startup for consent timing review:
+python3 skills/play-store/scripts/audit_evidence.py source "$PROJECT_ROOT" | awk -F '\t' '$1 == "appsflyer_init" || $1 == "appsflyer_start"'
+grep -rn "FirebaseApp\|Facebook\|Adjust\|MixPanel" --include="*.kt" app/src/main/ | grep -i "init\|start\|configure"
 
 # Check startup sequence — is consent shown before data collection?
 grep -rn "showComplianceWindow\|showConsentDialog\|showDisclosure" --include="*.kt"
@@ -73,42 +67,17 @@ grep -rn "showComplianceWindow\|showConsentDialog\|showDisclosure" --include="*.
 2. When is the consent/compliance dialog shown?
 3. Does any data leave the device BEFORE the user sees the consent dialog?
 
-If SDKs initialize and transmit data before consent → **BLOCKER**
+Confirmed SDK access, collection, or transmission before consent is a **BLOCKER** where consent is required. Trace the actual behavior from initialization and startup. [Google Play User Data](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en)
 
-- [ ] NO third-party SDKs initialized before user consent
-- [ ] NO data transmitted before consent dialog is shown AND accepted
+- [ ] Required consent is obtained before the SDK accesses, collects, or transmits the covered data
 - [ ] Consent dialog appears on FIRST app launch, not buried in settings
 - [ ] Actual data collection matches what consent dialog describes
 
 ### 10.4 Disclosure-vs-Reality Gap
 
-Google's AI review system cross-checks what the app **claims** to collect (in Data Safety / privacy policy / consent dialogs) against what the APK **actually does** (via static analysis of code, permissions, SDK fingerprints).
+Reuse the main skill's shared field inventory, verified in-app disclosure and selected privacy-policy text. Evaluate the Play Console Data Safety declaration against the actual app and SDK collection using [§5](data-privacy.md#5-data-safety-section-mandatory). Use the same evidence for any independent finding under [Deceptive Behavior](https://support.google.com/googleplay/android-developer/answer/17006354) or [User Data](https://support.google.com/googleplay/android-developer/answer/10144311). Identify the applicable clause and the observed behavior that supports each finding.
 
-**Audit process**: For each data type collected in code, verify it is disclosed in ALL THREE places:
-1. In-app consent/disclosure dialog
-2. Privacy policy
-3. Data Safety form
-
-| Data Type | Code Location | Disclosed in Consent? | In Privacy Policy? | In Data Safety? |
-|-----------|--------------|----------------------|-------------------|-----------------|
-| SMS content | `Telephony.Sms.CONTENT_URI` | ? | ? | ? |
-| Installed apps | `getInstalledPackages/Applications` | ? | ? | ? |
-| Device fingerprint | `Build.FINGERPRINT`, `MediaDrm` | ? | ? | ? |
-| Location | `LocationManager`, `FusedLocation` | ? | ? | ? |
-| IP address | Network socket / WiFi info | ? | ? | ? |
-| Advertising ID | `getAdvertisingIdInfo` | ? | ? | ? |
-| Screen info | `DisplayMetrics`, refresh rate | ? | ? | ? |
-| Memory/storage | `Runtime.getRuntime()`, `StatFs` | ? | ? | ? |
-| NFC status | `NfcManager` | ? | ? | ? |
-| Battery level | `BatteryManager` | ? | ? | ? |
-| Sensor data | `SensorManager` | ? | ? | ? |
-
-Fill this table for EVERY data type found in the codebase. Any row where a "?" is "No" → potential **BLOCKER**.
-
-- [ ] Every data type collected in code is disclosed in consent dialog
-- [ ] Every data type collected in code is in privacy policy
-- [ ] Every data type collected in code is in Data Safety form
-- [ ] No SDK collects data not disclosed in all three places
+Collection leads can include SMS, installed packages, identifiers, location, network information, screen and device attributes, and sensor data. Track each lead to actual behavior and feed any verified new path into the main inventory. The unified report records disclosure gaps and independent policy findings once each.
 
 ### 10.5 Hidden Functionality
 
@@ -116,9 +85,13 @@ Apps must not contain functionality that is not disclosed to users or that chang
 
 **Code audit**:
 ```bash
-# Remote code execution (CRITICAL — immediate rejection):
-grep -rn "DexClassLoader\|PathClassLoader\|InMemoryDexClassLoader" --include="*.kt"
-grep -rn "Runtime.getRuntime().exec\|ProcessBuilder" --include="*.kt"
+# Class loader calls (trace the contents and source).
+python3 skills/play-store/scripts/audit_evidence.py source "$PROJECT_ROOT" | awk -F '\t' '$1 == "dynamic_loader_call" { print $2 }'
+
+# Command execution calls (verify command, trigger and impact).
+python3 skills/play-store/scripts/audit_evidence.py source "$PROJECT_ROOT" | awk -F '\t' '$1 == "command_execution_call" { print $2 }'
+
+# Native-loading leads.
 grep -rn "System.loadLibrary\|System.load(" --include="*.kt" | grep -v "native"
 
 # Dynamic feature loading from server:
@@ -131,9 +104,9 @@ grep -rn "feature.*flag\|remote.*config\|A/B.*test\|experiment" --include="*.kt"
 grep -rn "isOverdue\|isDefaulted\|loanStatus.*==\|delinquent" --include="*.kt" -i
 ```
 
-- [ ] No DexClassLoader or dynamic class loading from server — policy ([source](https://support.google.com/googleplay/android-developer/answer/9888379)): "an app may not download executable code (such as dex, JAR, .so files) from a source other than Google Play"
-- [ ] **Exception**: "This restriction does not apply to code that runs in a virtual machine or an interpreter where either provides indirect access to Android APIs (such as JavaScript in a webview or browser)" ([source](https://support.google.com/googleplay/android-developer/answer/9888379))
-- [ ] No native library loading from URLs
+- [ ] Trace loader inputs to the submitted package or their download source. Treat `DexClassLoader`, `PathClassLoader`, and `InMemoryDexClassLoader` constructor candidates as `NEEDS_CONFIRMATION` until the relevant behavior is verified. Review other code-loading paths manually.
+- [ ] Record a `BLOCKER` when evidence confirms that the app or an SDK downloads executable code such as DEX, JAR, or native libraries from outside Google Play. Apply the interpreter exception and its runtime restrictions as documented in [Device and Network Abuse](https://support.google.com/googleplay/android-developer/answer/16559646?hl=en).
+- [ ] Treat possible `Runtime.exec()`, `ProcessBuilder.start()` and `ProcessBuilder.startPipeline()` calls as `NEEDS_CONFIRMATION`. Trace the executed command, its trigger and effects. Record a `BLOCKER` when evidence confirms behavior prohibited by the applicable policy, such as interference with other apps under [Device and Network Abuse](https://support.google.com/googleplay/android-developer/answer/16559646?hl=en).
 - [ ] No undisclosed remote configuration that changes core behavior
 - [ ] No behavior differences based on user's loan/debt status that aren't disclosed
 

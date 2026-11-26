@@ -90,23 +90,19 @@ grep -rn "APR\|tasa.*anual\|interest.*rate\|tasa.*interes" --include="*.xml" --i
 
 **Code audit**:
 ```bash
-# Check if SMS data flows to risk assessment:
-grep -rn "risk\|score\|credit\|assess\|evalua" --include="*.kt" -i | grep -i "sms\|message"
-
-# Check if app list flows to risk assessment:
-grep -rn "risk\|score\|credit\|assess\|evalua" --include="*.kt" -i | grep -i "app\|package\|install"
-
-# Check if contact data flows to risk assessment:
-grep -rn "risk\|score\|credit\|assess\|evalua" --include="*.kt" -i | grep -i "contact"
+# Locate possible SMS, installed-app or contact inputs for manual tracing:
+python3 skills/play-store/scripts/audit_evidence.py source "$PROJECT_ROOT" | awk -F '\t' '$1 == "credit_scoring_input" { print $2 }'
 ```
 
-- [ ] Trace SMS data to downstream decisions. Verify the actual use falls under the permitted and approved core purpose (§3.1); cleaning or filtering the payload does not extend a transaction/budgeting approval to underwriting or collection. Apply the [Spyware policy data-sharing check](spyware-policy.md#114-category-4-personal-smscall-log-exfiltration-critical-for-loan-apps) separately.
+- [ ] Trace SMS data to downstream decisions. Verify that the scope Google Play approved covers the actual use under `permissions.md` §3.1.1. Use the approval record for the purpose check and the actual payload for the content check. Apply the [Spyware policy data-sharing check](spyware-policy.md#114-category-4-personal-smscall-log-exfiltration-critical-for-loan-apps) separately.
 - [ ] `QUERY_ALL_PACKAGES` permission not declared (entirely banned for loan apps per 14.3 table). Targeted `<queries>` block is the allowed alternative; per [permissions.md#3.2](permissions.md#32-query_all_packages-installed-apps-visibility), `<queries>` packages must have documented business justification. Note: the QUERY_ALL_PACKAGES policy explicitly states credit-assessment use cases are "NOT eligible" for that permission's exception — this is a policy signal about the use case, but does not constitute a verbatim ban on `<queries>`-block-derived installed-app data. Auditor flags this as a risk for developer review, not as a direct BLOCKER.
 - [ ] Contact data NOT used for credit scoring (`READ_CONTACTS` entirely banned per 14.3 table)
 - [ ] Photos/media NOT used for credit scoring (entirely banned per 14.3 table)
 - [ ] Fine location NOT used for credit scoring (`ACCESS_FINE_LOCATION` entirely banned per 14.3 table)
 
 ### 14.4 Loan App Harassment Checklist
+
+When the product has a backend collections flow, verify the actual recipients, contact source and dispatch rules using approved configuration, redacted logs or a sandbox. App code or an empty UI cannot establish who receives backend messages. Record a pending check for a missing recipient or routing record. Use test evidence without sending messages to real users or their contacts.
 
 - [ ] No contact list access for debt collection
 - [ ] No automated communication to user's contacts

@@ -21,81 +21,61 @@
 
 Restricted Content policies apply to **all apps on Google Play**, regardless of category. For loan and financial apps, the main exposure surface is user-visible text: in-app copy, notifications, customer-support messages, marketing banners, and any assets shipped inside the APK.
 
-**Policy reference**: [Developer Program Policy](https://support.google.com/googleplay/android-developer/answer/16810878)
+**Policy reference**: [Google Play Restricted Content](https://support.google.com/googleplay/android-developer/topic/9877466?hl=en)
 
 ## RC.2 Child Endangerment
 
-**Policy** ([source](https://support.google.com/googleplay/android-developer/answer/16810878)):
-
-> "Apps that do not prohibit users from creating, uploading, or distributing content that facilitates the exploitation or abuse of children will be subject to immediate removal from Google Play."
+Google Play prohibits using apps to endanger children. Apps that fail to prohibit users from creating, uploading, or distributing material that facilitates child exploitation or abuse are subject to immediate removal. [Child Endangerment policy](https://support.google.com/googleplay/android-developer/answer/9878809?hl=en)
 
 ## RC.3 Sexual Content and Profanity
 
-**Policy** ([source](https://support.google.com/googleplay/android-developer/answer/16810878)):
-
-> "We don't allow apps that contain or promote sexual content or profanity, including pornography, or any content or services intended to be sexually gratifying."
+Google Play prohibits apps that contain or promote sexual content or profanity, including pornography, sexually gratifying services, compensated sexual acts, predatory sexual behavior or non-consensual sexual content. The policy provides specific conditions for non-gratuitous nudity with an educational, documentary, scientific or artistic purpose and for eligible book or video catalogs. [Sexual Content and Profanity policy](https://support.google.com/googleplay/android-developer/answer/9878810?hl=en#sexual_content)
 
 ## RC.4 Hate Speech
 
-**Policy** ([source](https://support.google.com/googleplay/android-developer/answer/16810878)):
-
-> "We don't allow apps that promote violence, or incite hatred against individuals or groups based on race or ethnic origin, religion, disability, age, nationality, veteran status, sexual orientation, gender, gender identity, caste, immigration status, or any other characteristic that is associated with systemic discrimination or marginalization."
+Google Play prohibits promoting violence or inciting hatred against people or groups on protected grounds, including race, ethnicity, religion, disability, age, nationality, veteran status, sexual orientation, gender, gender identity, caste, immigration status and other characteristics associated with systemic discrimination or marginalization. [Hate Speech policy](https://support.google.com/googleplay/android-developer/answer/9878810?hl=en#hate_speech)
 
 ## RC.5 Violence
 
-**Policy** ([source](https://support.google.com/googleplay/android-developer/answer/16810878)):
-
-> "We don't allow apps that depict or facilitate gratuitous violence or other dangerous activities."
+Google Play prohibits depicting or facilitating gratuitous violence or other dangerous activities. Fictional violence in a game context is generally allowed. [Violence policy](https://support.google.com/googleplay/android-developer/answer/9878810?hl=en#violence)
 
 ## RC.6 Violent Extremism
 
-**Policy** ([source](https://support.google.com/googleplay/android-developer/answer/16810878)):
-
-> "We do not permit terrorist organizations, or other dangerous organizations or movements that have engaged in, prepared for, or claimed responsibility for acts of violence against civilians to publish apps on Google Play for any purpose, including recruitment."
+Google Play bars terrorist organizations and other dangerous groups involved in violence against civilians from publishing apps. It also prohibits content tied to violent extremism or the planning, preparation or glorification of violence against civilians. Content presented for educational, documentary, scientific or artistic purposes should include relevant context. [Violent Extremism policy](https://support.google.com/googleplay/android-developer/answer/9878810?hl=en#violent_extremism)
 
 ## RC.7 Sensitive Events
 
-**Policy** ([source](https://support.google.com/googleplay/android-developer/answer/16810878)):
-
-> "We don't allow apps that capitalize on or are insensitive toward a sensitive event with significant social, cultural, or political impact, such as civil emergencies, natural disasters, public health emergencies, conflicts, deaths, or other tragic events."
+Google Play prohibits exploiting or showing insensitivity toward significant sensitive events, including emergencies, disasters, conflicts and other tragedies. Content providing educational, documentary, scientific or artistic value or intended to alert or inform users about the event is generally allowed. [Sensitive Events policy](https://support.google.com/googleplay/android-developer/answer/9878810?hl=en#sensitive_events)
 
 ## RC.8 Bullying and Harassment
 
-**Policy** ([source](https://support.google.com/googleplay/android-developer/answer/16810878)):
+Google Play prohibits apps that contain or enable threatening, harassing or bullying behavior. Apply this rule to collection notifications, in-app copy and communications the app facilitates. [Bullying and Harassment policy](https://support.google.com/googleplay/android-developer/answer/9878810?hl=en#bullying_harassment)
 
-> "We don't allow apps that contain or facilitate threats, harassment, or bullying."
-
-**Loan app note**: The Personal Loans policy and the Spyware policy separately prohibit harassment patterns used in debt collection (automated messages to contacts, threatening or shaming language). See `loan-harassment.md`. A violation in a loan app may be flagged under both Bullying and Harassment and the Personal Loans policy.
+For collection flows involving device or user data, trace access, collection, transmission and recipients. Apply the loan-specific sensitive-data restrictions and the Spyware rules when supported by the evidence. [Loan harassment review](loan-harassment.md) · [Financial Services policy](https://support.google.com/googleplay/android-developer/answer/9876821?hl=en#personal-loans) · [Spyware policy](https://support.google.com/googleplay/android-developer/answer/9888380?hl=en#spyware)
 
 ## RC.9 Dangerous Products
 
-**Policy** ([source](https://support.google.com/googleplay/android-developer/answer/16810878)):
-
-> "We don't allow apps that facilitate the sale of explosives, firearms, ammunition, or certain firearms accessories."
+Google Play prohibits facilitating sales of explosives, firearms, ammunition or restricted firearm accessories. The policy also prohibits weapon-manufacturing instructions. [Dangerous Products policy](https://support.google.com/googleplay/android-developer/answer/9878810?hl=en#dangerous_products)
 
 ## RC.10 Marijuana
 
-**Policy** ([source](https://support.google.com/googleplay/android-developer/answer/16810878)):
-
-> "We don't allow apps that facilitate the sale of marijuana or marijuana products, regardless of legality."
+Google Play prohibits facilitating sales of marijuana or marijuana products, including where the sale is legal. [Marijuana policy](https://support.google.com/googleplay/android-developer/answer/9878810?hl=en#marijuana)
 
 ## RC.11 Tobacco and Alcohol
 
-**Policy** ([source](https://support.google.com/googleplay/android-developer/answer/16810878)):
-
-> "We don't allow apps that facilitate the sale of tobacco or products containing nicotine (such as e-cigarettes, vape pens and nicotine pouches) or encourage the illegal or inappropriate use of alcohol, tobacco, or nicotine."
+Google Play restricts apps that facilitate tobacco or nicotine sales or encourage illegal or inappropriate use of alcohol, tobacco or nicotine. Check the policy's additional conditions for alcohol sales and limited tobacco sales in food or grocery apps. [Tobacco and Alcohol policy](https://support.google.com/googleplay/android-developer/answer/9878810?hl=en#tobacco_alcohol)
 
 ## RC.12 Financial App Relevance
 
-Compliant loan apps do not sell or promote any of the products above. The most common ways restricted-content issues appear in a loan app are:
+Review the following surfaces for restricted content in a loan app.
 
 | Surface | Risk | Example |
 |---------|------|---------|
 | In-app strings | Harassment / threatening language in overdue notifications | "We will expose you" / insulting debtor language |
 | Customer support chat | Agents or chatbot using abusive or discriminatory language | Scripts or AI responses not moderated |
 | Marketing banners | Insensitive imagery during a sensitive event | Ads referencing an active civil emergency |
-| Store listing copy | Discriminatory targeting language | "Only for [group]" phrasing |
-| Bundled assets | Copyrighted music/video that also includes restricted content | Promo video with violence |
+| Store listing copy | Hate speech or incitement against a protected group | Claims urging hostility toward an ethnic group |
+| Bundled assets | Restricted content in images, music or video | Promo video depicting gratuitous violence |
 
 **Code audit**:
 
@@ -116,7 +96,7 @@ grep -rn --include="*.xml" -iE "(only for|solo para|excluded|not eligible).*(rac
 - [ ] No hate speech or content inciting hatred against protected groups in app copy, notifications, or support messages
 - [ ] No threatening, shaming, or harassing language in overdue / collection notifications (see also `loan-harassment.md`)
 - [ ] Customer-support scripts and AI chatbot responses reviewed for harassment and discrimination
-- [ ] No promotion or facilitation of sales of firearms, explosives, marijuana, tobacco, nicotine, or alcohol
+- [ ] No sales facilitation prohibited under RC.9–RC.11 and no encouragement of illegal or inappropriate use of alcohol, tobacco or nicotine
 - [ ] Marketing and promotional material does not reference active sensitive events (natural disasters, conflicts, public health emergencies) in a way that capitalizes on them
 - [ ] Store listing assets (screenshots, feature graphic, description) contain none of the restricted content categories above
 - [ ] Bundled media assets (videos, music, sounds) reviewed for restricted content

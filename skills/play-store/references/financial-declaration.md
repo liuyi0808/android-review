@@ -48,15 +48,17 @@ For personal loan apps (including direct lenders and facilitators), apply the di
 - [ ] Representative example of total loan cost (principal + all fees)
 - [ ] Comprehensive privacy policy link
 
+**Offer reconciliation**: Use one authorized sandbox offer for the same product, market and term. Compare the storefront representative example with the confirmation screen, contract and repayment plan. Record principal, term, APR, fees and total due using the same assumptions, and explain any difference in advertised example and actual offer inputs. If any artifact is missing, record the scope verified and the specific evidence required to finish. When the flow uses H5 to collect or upload data, trace the app/WebView handoff and the upload receiver, data categories and purpose using configuration or authorized sandbox evidence. Record a pending result when the receiver is unverified.
+
 **Documentation upload**:
-- [ ] Proof of valid license from relevant authority in each target country
+- [ ] Submit the country-specific licence or other evidence required by Google Play for each applicable target country, including any Play Console requests (§4.4)
 - [ ] Lender information and business relationship
 - [ ] Google must be able to verify connection between developer account and licenses
 
 **Prohibitions**:
 - [ ] No personal loan requires full repayment in **60 days or less** from issuance. Check the actual offer and repayment schedule, not just the advertised duration. For any claimed exception, verify applicability and evidence; Google describes rare Pakistan exceptions where local law explicitly permits them ([source](https://support.google.com/googleplay/android-developer/answer/9876821#personal-loans)).
 - [ ] No access to prohibited sensitive data. Check the effective submitted manifest for the exact [Financial Services prohibited permissions](https://support.google.com/googleplay/android-developer/answer/9876821): `READ_CONTACTS`, `READ_PHONE_NUMBERS`, `ACCESS_FINE_LOCATION`, `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `QUERY_ALL_PACKAGES`. Do not use the general declaration path to waive any of these bans.
-- [ ] SMS/Call Log access and downstream use match the permitted and approved purpose. Approval for SMS-based transaction verification or money management does not cover credit scoring or collection (see permissions.md §3.1).
+- [ ] SMS/Call Log access and downstream use match the applicable scope of the Google Play approval. Follow the evidence and decision table in `permissions.md` §3.1.1 for any applicable credit assessment or collection use.
 - [ ] No predatory lending practices (excessive fees, harassment)
 - [ ] App category MUST be set to "Finance"
 
@@ -128,7 +130,7 @@ Effective since May 2025 ([announced April 10, 2025](https://support.google.com/
 
 - [ ] Financial Features Declaration completed for applicable tracks (including a no-features response when appropriate)
 - [ ] App category set to "Finance" (if loan/credit app)
-- [ ] All licensing documents uploaded for target countries
+- [ ] Verify applicable local lending credentials for each target country and confirm submission of the documents Google Play requires (§4.4)
 - [ ] Loan terms displayed in app description
 - [ ] No personal loan requires full repayment in 60 days or less from issuance, unless a documented exception applies
 - [ ] No access to restricted data (photos, contacts) for lending decisions — SMS governed by separate policy (Section 3.1)

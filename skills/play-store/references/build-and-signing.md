@@ -7,6 +7,7 @@
   - [1.3 Billing Library](#13-billing-library-if-applicable)
   - [1.4 Release Build Checklist](#14-release-build-checklist)
   - [1.5 16 KB Memory Page Compatibility](#15-16-kb-memory-page-compatibility)
+  - [1.6 Attribution SDK dependencies](#16-attribution-sdk-dependencies)
 - [2. App Signing](#2-app-signing)
   - [2.1 Play App Signing](#21-play-app-signing-mandatory-for-new-apps)
   - [2.2 Key Management](#22-key-management)
@@ -17,27 +18,7 @@
 
 ### 1.1 Target API Level (Mandatory)
 
-For mobile apps, including personal loan apps, the [Google Play target API requirements](https://support.google.com/googleplay/android-developer/answer/11926878) effective **August 31, 2026** are:
-
-| Audit scenario | Minimum target API | Impact if below the minimum |
-|---|---|---|
-| New app or update submission | API 36 (Android 16) | Submission blocked |
-| Existing app without a new submission | API 35 (Android 15) | Existing app unavailable to new users on devices with Android versions higher than its target API |
-
-The general extension ended **November 1, 2026**. Permanently private organization apps have a separate exception. For other form factors, use the applicable table in the official source rather than applying the mobile numbers unconditionally.
-
-```kotlin
-// build.gradle.kts
-android {
-    compileSdk = 36
-    defaultConfig {
-        targetSdk = 36
-        minSdk = 24
-    }
-}
-```
-
-**Audit evidence**: Record the release scenario, form factor, version code and effective `targetSdkVersion` from Play Console or the submitted variant's merged or packaged manifest. `compileSdk`, product-flavor defaults and source grep results alone are not proof. Verify any claimed exception. Record missing artifact or Console evidence as `NEEDS_CONFIRMATION`; do not treat an availability restriction as removal or as the update threshold.
+**Public mobile app submissions and updates** require `targetSdkVersion >= 36`. Mark a confirmed API 35 or lower as `BLOCKER`. Record the version code and effective target API from Play Console or the submitted variant's merged or packaged manifest. Use `NEEDS_CONFIRMATION` when the effective value is unavailable. See the [Google Play target API requirements](https://support.google.com/googleplay/android-developer/answer/11926878).
 
 ### 1.2 App Bundle Format (Mandatory)
 
@@ -57,14 +38,15 @@ android {
 
 For apps that use Google Play Billing, the [Play Billing Library version deprecation schedule](https://developer.android.com/google/play/billing/deprecation-faq) requires **version 8 or later** for new app and update submissions starting **August 31, 2026**. The general extension ended **November 1, 2026**. An existing version remaining on the store is not blocked solely because it uses a deprecated library; evaluate a new submission separately. Verify the version resolved for the submitted variant, including billing supplied transitively by an SDK, and any discrepancy reported in Play Console. Recheck the schedule for the planned submission date.
 
+Starting **August 31, 2027**, applicable new app and update submissions must use **version 9 or later**. Developers still using version 8 can request an extension in Play Console until **November 1, 2027**. Verify the extension and its deadline in Play Console before relying on it.
+
 Ordinary loan repayment is not itself a Play Billing integration. Evaluate covered digital purchases or subscriptions separately.
 
 **Note (U.S. market)**: As of September 2025, the Epic Games injunction allows alternative billing systems for U.S. users. Developers must comply with updated linking/billing policies by January 28, 2026 if using alternatives.
 
 ### 1.4 Release Build Checklist
 
-- [ ] `isMinifyEnabled = true` (R8 enabled)
-- [ ] `isShrinkResources = true`
+- [ ] Review minification and shrinking settings as optimization evidence. For applicable uploads, verify the Play Console thresholds in `deployment.md` §17.4.2.
 - [ ] `isDebuggable = false` (default for release, verify explicitly)
 - [ ] No `StrictMode` enabled in release
 - [ ] No test/debug API endpoints reachable in release build
@@ -124,6 +106,10 @@ The [Android Developers guide](https://developer.android.com/guide/practices/pag
 
 ---
 
+### 1.6 Attribution SDK dependencies
+
+Use `--runtime-dependencies` to inspect the submitted variant’s resolved SDK dependencies when verifying actual SDK data behavior. Treat SDK integration recommendations as engineering guidance. Assess user data and consent against their applicable Google Play requirements.
+
 ## 2. App Signing
 
 ### 2.1 Play App Signing (Mandatory for new apps)
@@ -143,4 +129,4 @@ App signing key (Google keeps) → signs final APK for distribution
 - [ ] If upload key is lost: request reset through Play Console (requires identity verification)
 - [ ] Debug keystore credentials NOT committed to repo
 
-**Code audit**: Review `storePassword` and `keyPassword` in the audited signing configuration. Use [`scripts/audit.sh`](../scripts/audit.sh) for redacted literal-assignment locations. Trace configured environment or Gradle property providers separately and keep credentials out of the report.
+The scanner reports Gradle `storePassword` and `keyPassword` literals as `INFO` with redacted locations. Trace each candidate to the signing configuration used for the submitted variant. For handling and remediation, use the [Android signing guidance on removing signing information from build files](https://developer.android.com/studio/publish/app-signing#secure-shared-keystore). Keep actual values out of the report.

@@ -1,6 +1,6 @@
 # Android Review
 
-Expert-level Android code review across seven domains: architecture, Compose UI, Kotlin quality, performance, security, privacy compliance, and Google Play compliance. Each skill runs a structured audit, searches for anti-patterns, and produces actionable findings with severity ratings.
+Expert-level Android code review across six domains: architecture, Compose UI, Kotlin quality, performance, security, and Google Play compliance with integrated privacy verification. Each skill runs a structured audit, searches for anti-patterns, and produces actionable findings with severity ratings.
 
 Works with both **Claude Code** (as a plugin) and **Codex CLI** (as skills). The `skills/` directory is the single source of truth for both — see [AGENTS.md](AGENTS.md) for the agent-facing guide.
 
@@ -15,7 +15,6 @@ Built for Android teams writing Kotlin and Jetpack Compose.
 | **kotlin-quality** | Coroutines, Flow, null safety, type design, collections & functional patterns | `[KT-*]` |
 | **performance** | Startup time, recomposition waste, memory leaks, ANR, battery drain | `[PERF-*]` |
 | **play-store** | Build config, permissions, Data Safety, financial app declarations, spyware policy | `[GP-*]` |
-| **privacy-audit** | Privacy policy vs in-app disclosure vs code — three-way consistency for loan apps | Report file |
 | **security-audit** | OWASP MASVS v2.0 — storage, crypto, auth, network, platform, code, resilience, privacy | Severity-based |
 
 Each skill uses progressive disclosure: a concise SKILL.md drives the review process, with detailed reference files loaded only when the audit reaches that topic.
@@ -29,7 +28,7 @@ claude plugin marketplace add liuyi0808/android-review
 claude plugin install android-review
 ```
 
-Verify by starting a new Claude Code session. The seven skills should appear in the available skills list.
+Verify by starting a new Claude Code session. The six skills should appear in the available skills list.
 
 Update with:
 
@@ -45,7 +44,7 @@ codex plugin marketplace add https://github.com/liuyi0808/android-review
 codex plugin add android-review@android-review
 ```
 
-Restart Codex CLI and confirm the seven skills appear in its available-skills list.
+Restart Codex CLI and confirm the six skills appear in its available-skills list.
 
 Alternatively, point Codex at the repo directly via the root [AGENTS.md](AGENTS.md), which documents when each skill applies.
 
@@ -130,10 +129,7 @@ android-review/
 │   ├── play-store/
 │   │   ├── SKILL.md             # Google Play compliance and upcoming requirements
 │   │   ├── scripts/             # Audit entry point, evidence parser, and regression tests
-│   │   └── references/          # 14 detailed reference docs
-│   ├── privacy-audit/
-│   │   ├── SKILL.md             # Three-way privacy compliance audit (loan apps)
-│   │   └── references/          # Google Play policy digest + report template
+│   │   └── references/          # 14 audit references and the unified report template
 │   └── security-audit/
 │       ├── SKILL.md             # OWASP MASVS v2.0 audit
 │       └── references/          # 8 detailed reference docs
@@ -207,19 +203,21 @@ Comprehensive pre-submission audit covering 18+ Google Play policy areas, with a
 | May 28, 2025 | Photo/Video permissions full compliance; line of credit → Personal Loan policy |
 | January 2026 | Age Signals API and Accessibility API autonomous action |
 | March 4, 2026 | Updated Developer Program Policies full enforcement |
-| August 31, 2026 | Mobile submissions target API 36+; existing mobile app discoverability requires API 35+; applicable Play Billing submissions use version 8+ |
+| August 31, 2026 | Mobile submissions target API 36+ and applicable Play Billing submissions use version 8+ |
 | November 1, 2026 | General 2026 target API and Play Billing extensions ended |
 | January 27, 2027 | Contacts and Location minimum scope, geofencing FGS removal, `READ_CALL_LOG` phone account verification removal, eligibility-based subscription disclosures |
-| February 1, 2027 | Trader status declaration for all active Play developer accounts |
+| At account creation | New Play developer accounts must declare trader status immediately |
+| February 1, 2027 | Trader status declaration deadline for existing Play developer accounts |
 | February 1, 2027 | 16 KB memory page compatibility required to release applicable updates |
 | February 2027 | Play Vitals memory and DEX optimization requirements for in-scope apps and games |
 | April 14, 2027 | AppFunctions policy, when the app exposes functions |
+| April 2027 | Foldable Tier 3 for standard app submissions and updates, plus dedicated foldable screenshots for new apps, updates and store listing edits |
 | April 2027 | Zero-tap sign-in restoration for in-scope apps with sign-in; regulatory exemptions require a Play Console request |
 | August 25, 2027 | Local network (target API 37+) and manage contacts (target API 38+) |
 
 **Default loan audit scope** is Africa and Latin America. Verify the Play Console Organization account, Financial Features Declaration and requirements in each actual distribution country. Kenya and Nigeria have specific Play documentation checks. Apply the applicable local requirements in each Latin American market. Personal developer account production-access criteria are out of scope.
 
-**Loan-first verdicts:** Verify the product category and submitted merged manifest before enforcing the loan permission bans. SMS/Call Log use, Accessibility, and other restricted capabilities require runtime and declaration evidence as applicable. Source matches in `audit.sh` are review leads, not confirmed violations; upcoming requirements are reported separately from current violations.
+**Loan-first verdicts:** Verify the product category and submitted merged manifest before enforcing the loan permission bans. SMS/Call Log use, Accessibility, and other restricted capabilities require runtime and declaration evidence as applicable. Use source matches in `audit.sh` as review leads for Google Play policy findings. Base verdicts on applicable official rules and their effective dates.
 
 Run the automated checks with Bash and Python 3 (standard library):
 
@@ -228,29 +226,15 @@ bash skills/play-store/scripts/audit.sh /path/to/android-project
 bash skills/play-store/scripts/audit.sh /path/to/android-project --manifest /path/to/merged/AndroidManifest.xml
 ```
 
-Use `--manifest` with the text XML merged or packaged for the audited variant. The default source scan lists explicit permission removals separately and leaves dependency and variant merging for follow-up. The credential scan reports file and line only. Exit `0` means no automated blockers, `1` means an automated blocker was found, and `2` means an argument or evidence read error.
+Use `--manifest` with the merged or packaged text XML for the submitted mobile variant. The scanner reports `BLOCKER` for a resolved `targetSdkVersion` below 36 and `NEEDS_CONFIRMATION` when the effective value is unavailable. The default source scan lists explicit permission removals separately and leaves variant manifest merging for follow-up. Credential, URL query, and foreground-service code evidence report file and line only. Verify whether a URL carries sensitive data and whether the service reached by a foreground call has the correct type in the merged manifest. Credential-like literals, signing password candidates, and `FLAG_SECURE` clearing calls require further review. Exit `0` means no automated blockers, `1` means at least one automated blocker, and `2` means an argument or evidence read error.
+
+Provide `--runtime-dependencies /path/to/gradle-report.txt` with the submitted variant’s Gradle runtime dependency report to help identify attribution SDKs and investigate their data handling.
 
 Findings use `BLOCKER`, `WARNING`, and `INFO`. `NEEDS_CONFIRMATION` identifies an item that requires additional evidence. The automated scan is one input to the full compliance verdict.
 
-### privacy-audit
+**Three-way privacy verification** is part of the release audit. Trace actual App and SDK collection, check the displayed disclosure, and read the production privacy policy. If production text is unavailable, compare against the test policy and record the production evidence still needed. Google Play checks reuse the same evidence. Assess the applicable Google Play requirements for the privacy policy and prominent in-app disclosure independently. Use `BLOCKER` for confirmed violations of applicable requirements and `NEEDS_CONFIRMATION` when applicability or a material fact is unresolved. Group findings by collection flow, disclosure scope, and remediation. Keep one row for each collected field with both disclosure results.
 
-Runs a "three-way comparison" for loan apps, verifying that the **privacy policy**, the **in-app disclosure dialogs**, and the **code implementation** all agree. Where `play-store` audits an app against Google Play policy, `privacy-audit` audits an app against its own published privacy promises.
-
-**Fixed 5-step workflow** — the order is mandatory, and reading the privacy policy before the code scan invalidates the audit:
-
-| Step | What happens |
-|------|--------------|
-| 1 | Scan the code — manifest, build files, strings, API request bodies, data models, SDK init |
-| 2 | Ask the user which privacy policy source to use (never auto-use a URL found in code) |
-| 3 | Fetch the policy (WebFetch, Playwright MCP fallback, or a local file) |
-| 4 | Bidirectional comparison against the scan results |
-| 5 | Write `privacy-audit-report-[YYYY-MM-DD].md` in the mandated structure |
-
-**Comparison is bidirectional:** data collected in code but not disclosed is a `BLOCKER`; data declared in the policy but never collected is a `WARNING` (over-promising). A generic phrase such as "hardware information" does not count as explicit disclosure.
-
-**Also checks:** permissions banned for loan apps (`READ_CONTACTS`, `QUERY_ALL_PACKAGES`, `ACCESS_FINE_LOCATION`, …), SMS/Call Log eligibility and actual data flows, `queries` tag scope, third-party SDK data sharing, and privacy policy quality (retention, deletion, contact details).
-
-Step 3 falls back to Playwright MCP when `WebFetch` cannot render the policy page; without it, paste the policy text or pass a local file instead.
+The unified `play-store-audit-report.md` presents confirmed findings with evidence, applicable policy, remediation and the recorded outcome. Its five-column field comparison table uses `✅` for covered disclosure and plain-text finding numbers. Public sources appear together at the end so the report can be imported into Feishu. Number findings after deduplication. Give each passed check its own evidence ID and cite those IDs or finding numbers in the working reference table and release checklist. Section 6 lists each required decision, its evidence scope and remaining verification. Section 5 summarizes the device scope, scenarios that could not be verified and the number of passed Debug checks. The count matches the `[Debug Device Test]` evidence rows. Each other passed check identifies its own scope and evidence. Deliver the report in the language requested by the user. Use the [English validation schema](skills/play-store/references/report-template.md#report-language-and-validation) and temporary reference coverage table with `python3 -B skills/play-store/scripts/validate_report.py --compact --coverage <working-coverage-path> <schema-report-path>`. Check any localized deliverable against the validated report.
 
 ### security-audit
 
@@ -276,13 +260,13 @@ Update `RELEASE-NOTES.md`, then run the scanner regression suite before committi
 
 ```bash
 bash skills/play-store/scripts/tests/audit-policy.sh
-./scripts/release.sh 1.9.0
+./scripts/release.sh 2.0.0
 ```
 
 This will:
 1. Validate you are on `main` with a clean working tree
-2. Bump the version in `plugin.json` and `marketplace.json`
-3. Commit, tag the version, and push
+2. Update the version in `plugin.json` and `marketplace.json` and commit any version changes
+3. Tag the version and push
 4. GitHub Actions automatically creates a Release from the tag
 
 See [RELEASE-NOTES.md](RELEASE-NOTES.md) for the full changelog.

@@ -45,8 +45,9 @@ grep -n "READ_MEDIA_IMAGES\|READ_MEDIA_VIDEO\|READ_EXTERNAL_STORAGE" AndroidMani
 # Conditional permissions: verify SDK, dates, core use, alternatives and declaration (permissions.md §§3.11–3.12):
 grep -En 'ACCESS_LOCAL_NETWORK|MANAGE_CONTACTS|MANAGE_EXTERNAL_STORAGE' AndroidManifest.xml
 
-# Foreground service type check:
-grep -n "<service" AndroidManifest.xml | grep -v "foregroundServiceType"
+# Foreground services: use the entry-point leads from scripts/audit.sh.
+# Trace each call to the service that runs in the foreground and check its
+# android:foregroundServiceType in the audited variant's merged manifest.
 
 # Exported components without protection:
 grep -n "exported=\"true\"" AndroidManifest.xml
@@ -57,44 +58,29 @@ grep -n "allowBackup" AndroidManifest.xml
 
 ### 18.2 Code Audit
 
+`scripts/audit.sh` reports file and line for `Log.d/v/i`, `printStackTrace()`, device identifiers, and installed-app enumeration across Android modules. It excludes build output, generated sources, and test source sets. Check whether each logging call is reachable in the submitted variant and whether a `BuildConfig.DEBUG` guard covers it. For identifiers and package queries, verify the actual access, purpose, data flow, and applicable declarations.
+
 ```bash
-# Debug logging in production — USE CONTEXT-AWARE CHECK (see Section 1.4 methodology):
-# WRONG: grep -rn "Log\.\(d\|v\|i\)\(" --include="*.kt" --include="*.java" app/src/main/ | grep -v "BuildConfig.DEBUG"
-#   ^^^ This produces FALSE POSITIVES when BuildConfig.DEBUG guard is on the line above!
-#
-# CORRECT: Check with surrounding context, then manually verify each match:
-grep -rn -B 3 "Log\.\(d\|v\|i\)\(" --include="*.kt" --include="*.java" app/src/main/
-# For each match: verify if (BuildConfig.DEBUG) exists within 1-3 lines above.
-# Only flag matches where NO guard is found in the context window.
-
-# Unguarded printStackTrace() — same context-aware approach:
-grep -rn -B 3 "printStackTrace" --include="*.kt" --include="*.java" app/src/main/
-# Verify each has BuildConfig.DEBUG guard within 1-3 lines above.
-
 # Literal credentials: use `scripts/audit.sh` for redacted file and line evidence.
 # It skips generated/build/test files, detects common Kotlin/Java/Gradle literal assignments,
 # and reports quoted BuildConfig values as leads for purpose and privilege review.
-# Inspect assignments locally. Keep actual values out of findings and logs.
+# Verify how each literal is used. Field names, documentation and public identifiers can resemble credentials.
+# Keep actual values out of findings and logs. Assess confirmed exposures against the applicable policy.
 
-# Sensitive data in URLs:
-grep -rn "token=\|key=\|password=\|secret=" --include="*.kt" --include="*.java" app/src/main/
-
-# Device ID collection (must be declared in Data Safety):
-grep -rn "ANDROID_ID\|getAdvertisingIdInfo\|MediaDrm\|IMEI\|getDeviceId" --include="*.kt" --include="*.java"
+# Sensitive URL query parameters: scripts/audit.sh reports redacted source locations.
+# Trace the runtime value and destination before calling it a confirmed exposure.
 
 # SMS content access (requires exception approval; must comply with Spyware Policy):
 grep -rn "Telephony.Sms\|SmsMessage\|pdus\|content://sms" --include="*.kt" --include="*.java"
-
-# Installed apps enumeration:
-grep -rn "getInstalledPackages\|getInstalledApplications\|queryIntentActivities" --include="*.kt" --include="*.java"
 ```
 
 ### 18.3 Build Config Audit
 
-```bash
-# Source leads; verify effective targetSdk and the applicable submission/availability threshold in §1.1:
-grep -rn "targetSdk\|targetSdkVersion" --include="*.gradle*"
+Use the resolved runtime dependency tree to identify attribution SDKs when verifying data behavior and consent (see `build-and-signing.md` §1.6).
 
+Pass `--manifest` with the submitted mobile variant's merged or packaged text XML to check its effective `targetSdkVersion` against §1.1. For a manifest with `android:debuggable="true"`, the scanner records the observed SDK level and leaves the submission decision at `NEEDS_CONFIRMATION`.
+
+```bash
 # Billing leads; verify the resolved dependency for the submitted variant (§1.3):
 grep -rn 'com\.android\.billingclient' --include="*.gradle*" --include="*.toml"
 
@@ -105,7 +91,7 @@ find . -type f -path '*/src/*/jniLibs/*.so'
 grep -rn "minifyEnabled\|shrinkResources" --include="*.gradle*"
 
 # Review signing password literals at the redacted locations from `scripts/audit.sh`.
-# Trace secret-provider calls in signing configs separately.
+# Trace candidates and secret providers to the signing configuration used for the submitted variant.
 
 # Check for debug-only code that might leak to release:
 grep -rn "BuildConfig.DEBUG" --include="*.kt" --include="*.java" -c
@@ -115,16 +101,16 @@ grep -rn "BuildConfig.DEBUG" --include="*.kt" --include="*.java" -c
 
 ### 18.4 Spyware & Consent Flow Audit
 
+Run `scripts/audit.sh <project-root> --manifest <variant-manifest.xml>` with the submitted variant's merged or packaged Manifest to resolve `<application android:name>` and locate its class declaration across modules. Trace initialization from that class and verify when user data is first accessed. Treat class matches and unresolved source or manifest evidence as `NEEDS_CONFIRMATION`.
+
 ```bash
 # Consent dialog — does "decline" actually prevent data collection?
 grep -rn "okListener\|confirmListener\|agreeListener" --include="*.kt" --include="*.java" -A 3
 grep -rn "refuseListener\|cancelListener\|declineListener" --include="*.kt" --include="*.java" -A 3
 
-# SDK initialization before consent (BLOCKER if found):
-grep -rn "class.*Application.*:" --include="*.kt" --include="*.java" -l
-# Then check each Application class for SDK init in onCreate()
-
-grep -rn "AppsFlyerLib.*init\|AppsFlyerLib.*start" --include="*.kt" --include="*.java"
+# Locate AppsFlyer init and start separately:
+python3 skills/play-store/scripts/audit_evidence.py source "$PROJECT_ROOT" | awk -F '\t' '$1 == "appsflyer_init" || $1 == "appsflyer_start"'
+# Locate other SDK initialization calls:
 grep -rn "FirebaseApp.initializeApp" --include="*.kt" --include="*.java"
 grep -rn "FacebookSdk.*initialize" --include="*.kt" --include="*.java"
 
@@ -141,11 +127,13 @@ grep -rn "SMS_SUCCESS_TIME\|last.*sms.*time\|sms.*timestamp" --include="*.kt" --
 grep -rn "LIKE\|like" --include="*.kt" --include="*.java" | grep -i "sms\|body\|message"
 ```
 
+AppsFlyer calls are reported as `NEEDS_CONFIRMATION`. The scanner locates calls through `AppsFlyerLib.getInstance()` and recognizable same-file SDK variables. Trace wrappers, callbacks, and the submitted SDK version to determine when data is accessed, collected, or transmitted. [SDK 6 integration](https://dev.appsflyer.com/hc/docs/integrate-android-sdk) · [SDK 7 integration](https://dev.appsflyer.com/hc/docs/integrate-android-sdk-7) · [Google Play User Data](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en)
+
 ### 18.5 Device Abuse Audit
 
 ```bash
-# Device settings modification:
-grep -rn "Settings.System\|Settings.Secure\|Settings.Global" --include="*.kt" --include="*.java" | grep -i "put\|write\|set"
+# Device settings write leads: verify behavior, consent, reversibility and purpose (device-abuse.md §12.1).
+python3 skills/play-store/scripts/audit_evidence.py source "$PROJECT_ROOT" | awk -F '\t' '$1 == "settings_write" { print $2 }'
 
 # Accessibility service leads: confirm Console approval and actual behavior (permissions.md §3.12).
 grep -rn "AccessibilityService\|BIND_ACCESSIBILITY_SERVICE" --include="*.xml" --include="*.kt" --include="*.java"
@@ -156,19 +144,22 @@ grep -rn "AccessibilityNodeInfo.*ACTION_" --include="*.kt" --include="*.java"
 grep -rn "GestureDescription\|StrokeDescription" --include="*.kt" --include="*.java"
 grep -rn "getRootInActiveWindow\|getWindows" --include="*.kt" --include="*.java"
 
-# Device admin / preventing uninstall:
-grep -rn "DeviceAdminReceiver\|DevicePolicyManager\|BIND_DEVICE_ADMIN" --include="*.kt" --include="*.java" --include="*.xml"
+# Device admin API and receiver evidence (device-abuse.md §12.3).
+python3 skills/play-store/scripts/audit_evidence.py source "$PROJECT_ROOT" | awk -F '\t' '$1 == "device_admin_call" { print $2 }'
+python3 skills/play-store/scripts/audit_evidence.py manifest "$VARIANT_MANIFEST" | awk -F '\t' '$1 == "device_admin_receiver" { print $2 }'
 
-# Remote code execution (CRITICAL):
-grep -rn "DexClassLoader\|PathClassLoader\|InMemoryDexClassLoader" --include="*.kt" --include="*.java"
-grep -rn "Runtime.getRuntime().exec\|ProcessBuilder" --include="*.kt" --include="*.java"
+# Class loader calls (trace the contents and source, see deceptive-behavior.md §10.5).
+python3 skills/play-store/scripts/audit_evidence.py source "$PROJECT_ROOT" | awk -F '\t' '$1 == "dynamic_loader_call" { print $2 }'
+
+# Command execution calls (verify command, trigger and impact).
+python3 skills/play-store/scripts/audit_evidence.py source "$PROJECT_ROOT" | awk -F '\t' '$1 == "command_execution_call" { print $2 }'
 
 # System UI mimicry:
 grep -rn "AlertDialog" --include="*.kt" --include="*.java" | grep -i "system\|update\|warning\|virus\|security"
 
 # FLAG_SECURE compliance (all apps must respect FLAG_SECURE):
 grep -rn "MediaProjection\|createScreenCapture\|PixelCopy" --include="*.kt" --include="*.java"
-grep -rn "FLAG_SECURE.*clear\|clearFlags.*FLAG_SECURE" --include="*.kt" --include="*.java"
+python3 skills/play-store/scripts/audit_evidence.py source "$PROJECT_ROOT" | awk -F '\t' '$1 == "secure_flag_clear_call" { print $2 }'
 grep -rn "MediaRecorder.*setVideoSource\|createVirtualDisplay" --include="*.kt" --include="*.java"
 ```
 
@@ -188,6 +179,8 @@ grep -rn "cobro\|cobranza\|mora\|deuda\|vencido\|atrasado" --include="*.xml" --i
 # Aggressive notification scheduling:
 grep -rn "NotificationManager\|NotificationCompat" --include="*.kt" --include="*.java" | grep -i "overdue\|payment\|remind\|cobr"
 
-# Data used for credit scoring (should NOT include SMS, apps, contacts):
-grep -rn "risk\|score\|credit\|assess" --include="*.kt" --include="*.java" -i | grep -i "sms\|message\|app\|package\|contact"
+# Possible SMS, installed-app or contact inputs to credit scoring:
+python3 skills/play-store/scripts/audit_evidence.py source "$PROJECT_ROOT" | awk -F '\t' '$1 == "credit_scoring_input" { print $2 }'
 ```
+
+Credit-scoring leads use same-line terms in Kotlin or Java source. Paths, build output and test source sets are excluded from matching. Trace the actual data to the lending decision, including flows spread across files or handled by a server.

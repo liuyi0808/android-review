@@ -37,7 +37,9 @@ sed -i '' "s/\"version\": *\"$OLD\"/\"version\": \"$VERSION\"/" "$PLUGIN_JSON"
 sed -i '' "s/\"version\": *\"$OLD\"/\"version\": \"$VERSION\"/" "$MARKETPLACE_JSON"
 
 git add "$PLUGIN_JSON" "$MARKETPLACE_JSON"
-git commit -m "chore: release v$VERSION"
+if ! git diff --cached --quiet; then
+  git commit -m "chore: release v$VERSION"
+fi
 git tag "v$VERSION"
 git push origin main "v$VERSION"
 

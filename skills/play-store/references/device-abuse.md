@@ -12,12 +12,14 @@
 
 ### 12.1 Device Settings Modification
 
-Apps must NEVER modify device settings without explicit user consent and clear disclosure. Any permitted changes must be **easily reversible** by the user ([source](https://support.google.com/googleplay/android-developer/answer/9888077): "Apps that modify device settings or features with the user's consent but do so in a way that is not easily reversible" are also prohibited).
+Under [Deceptive Behavior §§2.1–2.2](https://support.google.com/googleplay/android-developer/answer/17006354?hl=en), changes to device settings or features outside the app require the user's knowledge and consent, and must be easy for the user to reverse. Modifying settings for advertising purposes or as a service to third parties is prohibited.
+
+The scanner reports calls to `putString`, `putInt`, `putLong` and `putFloat` on `Settings.System`, `Settings.Secure` or `Settings.Global` as `NEEDS_CONFIRMATION`. It skips read calls, comments and string literals. Verify actual behavior, user knowledge and consent, reversibility and purpose before recording a `BLOCKER` for a confirmed violation. Review other write paths manually. Reading `ANDROID_ID` remains in the device identifier and privacy checks.
 
 **Code audit**:
 ```bash
-# Check for device settings writes:
-grep -rn "Settings.System\|Settings.Secure\|Settings.Global" --include="*.kt" | grep -i "put\|write\|set"
+# Collect Kotlin and Java Settings write call locations with the same scanner used by audit.sh:
+python3 skills/play-store/scripts/audit_evidence.py source "$PROJECT_ROOT" | awk -F '\t' '$1 == "settings_write" { print $2 }'
 
 # Check for WiFi/Bluetooth manipulation:
 grep -rn "WifiManager.*setWifiEnabled\|BluetoothAdapter.*enable\|BluetoothAdapter.*disable" --include="*.kt"
@@ -25,13 +27,12 @@ grep -rn "WifiManager.*setWifiEnabled\|BluetoothAdapter.*enable\|BluetoothAdapte
 # Check for volume/brightness changes:
 grep -rn "AudioManager.*setStreamVolume\|SCREEN_BRIGHTNESS" --include="*.kt"
 
-# Check for device admin capabilities:
-grep -rn "DeviceAdminReceiver\|DevicePolicyManager" --include="*.kt" --include="*.xml"
-grep -rn "BIND_DEVICE_ADMIN\|device_admin" --include="*.xml"
+# Collect device admin API and receiver evidence using the submitted manifest.
+bash skills/play-store/scripts/audit.sh "$PROJECT_ROOT" --manifest "$VARIANT_MANIFEST"
 ```
 
 - [ ] No modification of system settings without explicit user action
-- [ ] No DeviceAdminReceiver declared (unless core functionality requires it)
+- [ ] Review the use and necessity of any device-admin receiver in the submitted variant
 - [ ] No WiFi/Bluetooth state changes
 - [ ] No volume/brightness manipulation
 
@@ -90,7 +91,9 @@ grep -rn "AccessibilityEvent\|AccessibilityNodeInfo\|performAction" --include="*
 
 ### 12.3 App Interference
 
-Apps must not interfere with other apps or the operating system.
+[Device and Network Abuse](https://support.google.com/googleplay/android-developer/answer/16559646?hl=en) prohibits interference with a user's device or other apps. When an app uses accessibility to prevent users from disabling or uninstalling apps or services, apply the specific [Accessibility API rule](https://support.google.com/googleplay/android-developer/answer/16558241?hl=en#accessibility). Its exceptions cover authorized parental control or enterprise management.
+
+Mark device-admin API call candidates and manifest receiver declarations as `NEEDS_CONFIRMATION`. The scanner uses selected qualified API call names and receiver declarations with `android.permission.BIND_DEVICE_ADMIN` or `android.app.device_admin` metadata. Verify the receiver type, the submitted merged manifest, activation and authorization, and what the app actually does. Check whether users can deactivate the admin and uninstall the app. Record a `BLOCKER` when evidence confirms a violation of the applicable rule.
 
 **Code audit**:
 ```bash
@@ -124,7 +127,7 @@ grep -rn "PeriodicWorkRequest\|repeatInterval\|setInitialDelay" --include="*.kt"
 
 ### 12.5 FLAG_SECURE Compliance
 
-**Policy** ([source](https://support.google.com/googleplay/android-developer/answer/9888379#flag-secure)): `FLAG_SECURE` is a display flag declared in an app's code to indicate that its UI contains sensitive data intended to be limited to a secure surface. For security and privacy purposes, all apps distributed on Google Play are required to respect the `FLAG_SECURE` declaration of other apps. Apps must not facilitate or create workarounds to bypass the `FLAG_SECURE` settings in other apps.
+**Policy** ([source](https://support.google.com/googleplay/android-developer/answer/16559646?hl=en#flag-secure)): `FLAG_SECURE` is a display flag declared in an app's code to indicate that its UI contains sensitive data intended to be limited to a secure surface. For security and privacy purposes, all apps distributed on Google Play are required to respect the `FLAG_SECURE` declaration of other apps. Apps must not facilitate or create workarounds to bypass the `FLAG_SECURE` settings in other apps.
 
 **Exemption**: Apps that qualify as an [Accessibility Tool](https://support.google.com/googleplay/android-developer/answer/10964491) are exempt, as long as they do not transmit, save, or cache `FLAG_SECURE` protected content for access outside of the user's device.
 
@@ -135,14 +138,16 @@ grep -rn "PeriodicWorkRequest\|repeatInterval\|setInitialDelay" --include="*.kt"
 # Check for screen capture APIs that may violate FLAG_SECURE:
 grep -rn "MediaProjection\|createScreenCapture\|PixelCopy" --include="*.kt" --include="*.java"
 
-# Check for screenshot prevention bypass attempts:
-grep -rn "FLAG_SECURE.*clear\|clearFlags.*FLAG_SECURE" --include="*.kt" --include="*.java"
+# Find clearFlags calls that mention FLAG_SECURE in their arguments:
+python3 skills/play-store/scripts/audit_evidence.py source "$PROJECT_ROOT" | awk -F '\t' '$1 == "secure_flag_clear_call" { print $2 }'
 
 # Check for screen recording functionality:
 grep -rn "MediaRecorder.*setVideoSource\|SURFACE\|createVirtualDisplay" --include="*.kt" --include="*.java"
 ```
 
-- [ ] App respects `FLAG_SECURE` on all windows (no screen capture of secure content)
+The automated scanner marks `clearFlags(...)` calls mentioning `FLAG_SECURE` as `NEEDS_CONFIRMATION`. Verify the window owner, whether the call clears the flag in the running app, and any capture or sharing behavior. Record a `BLOCKER` only when the evidence establishes a violation of the applicable policy. Review protection of the loan app's own sensitive screens under the app's security and privacy requirements.
+
+- [ ] App respects `FLAG_SECURE` set by other apps
 - [ ] No `MediaProjection` usage unless core screen-sharing functionality
 - [ ] No attempt to clear or bypass `FLAG_SECURE` on other apps' windows
 - [ ] If app sets `FLAG_SECURE` on its own windows: verify it is applied consistently on sensitive screens (login, payment, KYC)

@@ -1,5 +1,17 @@
 # Android Review Release Notes
 
+## v2.0.0 (2026-12-01)
+
+- Run three-way privacy verification through the `play-store` release audit, replacing the standalone `privacy-audit` skill. Reuse the same App and SDK collection evidence across privacy and policy checks.
+- Deliver one numbered Markdown report in the language requested by the user, with evidence, applicable policy, remediation, and the recorded outcome for each confirmed finding. Use one five-column table for all disclosure fields, with covered sides marked ✅ and gaps referring to plain-text finding numbers. Group gaps by collection flow and remediation scope. Keep evidence in the document and deduplicate public links in the final section for Feishu import. Validate field references, coverage, numbering and the verdict before delivery.
+
+- Apply the official disclosure obligations to the observed data handling. Require dated official policy verification for each source cited by a confirmed finding. Record unresolved policy checks as pending and validate both primary and secondary field references.
+- Verify critical Console and deployment checks individually. Compare Data Safety with the shared field inventory, and verify consent behavior and applicable loan flows by evidence layer.
+- Summarize Debug device coverage and actual passed checks in section 5. The report validator matches the device total to the evidence rows and rejects evidence-collection records as proof of a pass.
+
+- Require evidence of the actual Google Play SMS permission approval and scope. Keep unverified financial SMS use pending and validate the approval finding independently of the SMS content and disclosure findings.
+- Apply Android's unique identifier guidance during the privacy audit. Trace App and SDK identifier scope, reset behavior and downstream links, and use the applicable Google Play policy to grade confirmed violations.
+
 ## v1.9.0 (2026-11-20)
 
 ### Personal loan publishing and policy audit
@@ -152,7 +164,7 @@ Three-part release. Part A removes policy sections that do not apply to personal
 
 **Part B — Universal policies added (verbatim from official policy text)**:
 - Add `references/intellectual-property.md` — Core prohibition, trademark, copyright, counterfeit, encouraging infringement, plus financial-app brand-misuse risk table. Sourced from the official [Intellectual Property policy](https://support.google.com/googleplay/android-developer/answer/9888072).
-- Add `references/restricted-content.md` — Child endangerment, sexual content, hate speech, violence, violent extremism, sensitive events, bullying/harassment, dangerous products, marijuana, tobacco/alcohol. Sourced from the official [Developer Program Policy](https://support.google.com/googleplay/android-developer/answer/16810878). Includes loan-app surfaces (strings, notifications, support scripts).
+- Add `references/restricted-content.md` — Child endangerment, sexual content, hate speech, violence, violent extremism, sensitive events, bullying/harassment, dangerous products, marijuana, tobacco/alcohol. Sourced from the official [Restricted Content policies](https://support.google.com/googleplay/android-developer/topic/9877466?hl=en). Includes loan-app surfaces (strings, notifications, support scripts).
 - Update `SKILL.md` reference table to 14 files, extend Launch Day Checklist Policy section, add 3 rejection rows to Common Rejection Reasons table, add 2 official references.
 
 **Part C — Execution Contract (enforce full reference coverage)**:

@@ -22,20 +22,47 @@ jobs:
             exit 1
           fi
 
-      - name: Verify plugin.json version matches tag
+      - name: Verify plugin and marketplace versions match tag
         run: |
-          TAG="${GITHUB_REF#refs/tags/v}"
-          PLUGIN_VERSION=$(grep -oE '"version": *"[^"]*"' .claude-plugin/plugin.json | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
-          if [[ "$TAG" != "$PLUGIN_VERSION" ]]; then
-            echo "Error: tag v$TAG does not match plugin.json version $PLUGIN_VERSION"
-            exit 1
-          fi
+          python3 - "${GITHUB_REF#refs/tags/v}" <<'PYTHON'
+          import json
+          import sys
+          from pathlib import Path
+
+          tag_version = sys.argv[1]
+          plugin_path = Path(".claude-plugin/plugin.json")
+          marketplace_path = Path(".claude-plugin/marketplace.json")
+          plugin = json.loads(plugin_path.read_text(encoding="utf-8"))
+          marketplace = json.loads(marketplace_path.read_text(encoding="utf-8"))
+          plugin_name = plugin["name"]
+          entries = [entry for entry in marketplace["plugins"] if entry["name"] == plugin_name]
+          if len(entries) != 1:
+              sys.exit(f"Error: {marketplace_path} must have exactly one entry for {plugin_name}")
+
+          for path, version in ((plugin_path, plugin.get("version")),
+                                (marketplace_path, entries[0].get("version"))):
+              if version != tag_version:
+                  sys.exit(f"Error: tag v{tag_version} does not match {path} version {version!r}")
+          PYTHON
 
       - name: Validate plugin structure
         run: |
-          for skill in skills/*/SKILL.md; do
-            echo "Found: $skill"
+          required_skills=(architecture compose-ui kotlin-quality performance play-store security-audit)
+          for skill in "${required_skills[@]}"; do
+            entry="skills/$skill/SKILL.md"
+            if [[ ! -f "$entry" || ! -s "$entry" ]]; then
+              echo "Error: missing or empty skill entry: $entry"
+              exit 1
+            fi
+            echo "Found: $entry"
           done
+          test -s skills/play-store/references/report-template.md
+
+      - name: Run Play Store scanner regression tests
+        run: bash skills/play-store/scripts/tests/audit-policy.sh
+
+      - name: Run Play Store report validation tests
+        run: python3 -B -m unittest discover -s skills/play-store/scripts/tests -p 'test_validate_report.py'
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
